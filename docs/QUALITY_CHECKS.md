@@ -33,7 +33,7 @@ Android StrictMode checks for work such as disk and network I/O on the UI thread
 
 ### On GitHub
 
-Open **Actions → Tests → Run workflow** and enable **benchmark**. GitHub requires the workflow to be present on the default branch for manual dispatch. The benchmark downloads the checksummed public recording, prepares the model cache, then runs a fresh offline transcription. Read elapsed wall time, CPU time and peak RSS in the job summary. Stage timings appear in the step log. Shared-runner results are measurements for comparison without a fixed pass/fail speed threshold. [GitHub manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+The benchmark runs automatically after tests pass on pushes and pull requests. To run it manually, open **Actions → Tests → Run workflow**. GitHub requires the workflow to be present on the default branch for manual dispatch. The benchmark downloads the checksummed public recording, prepares the model cache, then runs a fresh offline transcription. Read elapsed wall time, CPU time and peak RSS in the job summary. Stage timings appear in the step log. Shared-runner results are measurements for comparison without a fixed pass/fail speed threshold. [GitHub manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
 
 ### Locally
 
