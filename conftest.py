@@ -22,3 +22,8 @@ def pytest_addoption(parser):
         default="both",
         help="Evaluate speech filtering on, off, or compare both",
     )
+
+    group.addoption(
+        "--twitch-vod",
+        help="Run a live smoke test on a short Twitch VOD or highlight you may use",
+    )

@@ -20,6 +20,9 @@ transcript_*.srt
 transcript_*.vtt
 .DS_Store
 
+# Keep unfinished research local until the corresponding feature is fully implemented.
+/docs/research/
+
 # User imports, caption payloads, and benchmark references stay local.
 imports/
 uploads/

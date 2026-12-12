@@ -2,7 +2,7 @@
 
 Researched 12 December 2026. This is a research-stage project; no working application or accuracy benchmark has been implemented yet.
 
-Implementation update: the CLI now supports YouTube-caption preference, audio fallback and `--audio-only`, plus local/Twitch/direct-URL inference. The opening text describes the original research stage. Current instructions/results: [CLI_GUIDE.md](CLI_GUIDE.md), [YouTube research](docs/YOUTUBE_TRANSCRIPTS.md), [engine recommendations](docs/FREE_TRANSCRIPTION_ENGINES.md).
+Implementation update: the CLI uses local audio recognition by default for YouTube, local files, Twitch and direct URLs. Existing YouTube captions can be retrieved with `--youtube-captions`. The opening text describes the original research stage. Current instructions/results: [CLI_GUIDE.md](CLI_GUIDE.md), [YouTube research](docs/YOUTUBE_TRANSCRIPTS.md), [engine recommendations](docs/FREE_TRANSCRIPTION_ENGINES.md).
 
 ## Recommendation
 

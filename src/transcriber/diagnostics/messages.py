@@ -31,6 +31,13 @@ URL_INVALID = ErrorMessage(
     "Use an HTTP(S) URL with a hostname and no embedded username/password.",
     EXIT_USAGE,
 )
+URL_ESCAPED = ErrorMessage(
+    "URL_ESCAPED",
+    "The media URL contains backslashes.",
+    "Copy the link from the browser address bar and put it in quotes. "
+    "Leave :, ., ? and = unescaped.",
+    EXIT_USAGE,
+)
 NETWORK_BLOCKED = ErrorMessage(
     "NETWORK_BLOCKED",
     "The URL points to a non-public network address.",
@@ -93,6 +100,18 @@ EXTRACTION_FAILED = ErrorMessage(
     "Check video access and the connection, then retry. If it persists, report this code "
     "and the source URL without credentials, or provide an authorized local copy.",
 )
+YOUTUBE_CAPTIONS_SOURCE = ErrorMessage(
+    "YOUTUBE_CAPTIONS_SOURCE",
+    "--youtube-captions requires a YouTube video URL.",
+    "Supply a YouTube video link, or omit --youtube-captions to transcribe audio.",
+    EXIT_USAGE,
+)
+YOUTUBE_CAPTIONS_UNAVAILABLE = ErrorMessage(
+    "YOUTUBE_CAPTIONS_UNAVAILABLE",
+    "No usable YouTube captions could be retrieved.",
+    "Check the available caption languages and video access, or omit --youtube-captions "
+    "to transcribe the audio.",
+)
 DECODE_FAILED = ErrorMessage(
     "DECODE_FAILED",
     "The file could not be read as audio or video.",
@@ -105,6 +124,12 @@ TRACK_MISSING = ErrorMessage(
     "TRACK_MISSING",
     "The selected audio track does not exist.",
     "Use --audio-stream 0 for the first audio track, or another available index.",
+    EXIT_USAGE,
+)
+AUDIO_RANGE_INVALID = ErrorMessage(
+    "AUDIO_RANGE_INVALID",
+    "The requested range contains no valid audio samples or exceeds the source duration.",
+    "Choose start and end times within the recording, with the end after the start.",
     EXIT_USAGE,
 )
 EMPTY_AUDIO = ErrorMessage(

@@ -1,6 +1,6 @@
 # Submission and timestamped output specification
 
-CLI update: local audio/video paths, file URLs and online media ingestion are implemented. YouTube now prefers retrievable provider captions with audio fallback; `--audio-only` opts out. Outputs identify their generation method. Upload UI/API items below remain planning. See [CLI_GUIDE.md](CLI_GUIDE.md) and [YouTube behavior](docs/YOUTUBE_TRANSCRIPTS.md).
+CLI update: local audio/video paths, file URLs and online media ingestion are implemented. YouTube transcribes audio locally by default. Use `--youtube-captions` to retrieve an existing track. Outputs identify their generation method. Upload UI/API items below remain planning. See [CLI_GUIDE.md](CLI_GUIDE.md) and [YouTube behavior](docs/YOUTUBE_TRANSCRIPTS.md).
 
 Status: specified for implementation; no upload service or user interface exists yet.
 

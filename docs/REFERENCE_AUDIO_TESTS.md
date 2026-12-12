@@ -42,7 +42,7 @@ pytest -s -q -m live_audio --run-live-audio --audio-test-model large-v3
 pytest -s -q -m live_audio --run-live-audio -k hz1_UhKSKGQ
 ```
 
-These are actual inference runs, explicitly bypassing the CLI's new YouTube-caption preference. A caption result is not accepted as an ASR benchmark artifact. A blocked source fails retrieval rather than being scored as an empty successful transcript.
+These are actual local audio inference runs. The benchmark invokes the audio path directly. A caption result is not accepted as an ASR benchmark artifact. A blocked source fails retrieval rather than being scored as an empty successful transcript.
 
 ## Evaluate previously generated artifacts offline
 

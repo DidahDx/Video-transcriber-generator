@@ -1,4 +1,4 @@
-# YouTube transcripts, audio fallback and provenance
+# YouTube audio transcription, captions and provenance
 
 Updated 12 December 2026. This document separates what YouTube publishes about captions, what this CLI retrieves, and what the local audio tests actually show.
 
@@ -12,28 +12,30 @@ English automatic captions can include expressive sound/environment labels. The 
 
 ## CLI selection order
 
-For a YouTube link, the default is:
+A YouTube link runs local audio recognition by default. Existing scripts can use `--audio-only` to request the same mode explicitly. Use `--youtube-captions` to retrieve an existing caption track.
+
+Caption mode uses this selection order:
 
 1. Check available original caption tracks.
-2. Prefer a non-ASR track in the requested/native language, then an automatic track in that language.
+2. Prefer a non-ASR track in the requested or native language, then an automatic track in that language.
 3. If no language was explicitly requested and no preferred-language track works, consider another original-language track.
 4. Retrieve supported JSON3/WebVTT cues and validate their timing.
-5. If no usable caption payload can be retrieved, report the fallback and transcribe audio locally.
+5. If no usable caption payload can be retrieved, report `YOUTUBE_CAPTIONS_UNAVAILABLE`. Run the default command for local recognition.
 
-Auto-translated tracks are excluded rather than silently changing the video's language. `--language en` constrains caption selection to English-compatible tracks; it also sets the language for any audio fallback. The current selection uses metadata availability and bounded retrieval attempts; it does not sign in or bypass access controls. Availability in a browser does not guarantee availability to an automated request.
+Caption mode excludes auto-translated tracks. `--language en` selects English-compatible captions in caption mode and sets the language for recognition in audio mode. Browser and automated access can differ.
 
 ```bash
-# Default: captions first, audio when retrieval/validation fails
+# Default local audio transcription
 transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --language en
 
-# Opt out: do not even probe YouTube caption tracks
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --audio-only
+# Retrieve existing YouTube captions
+transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --youtube-captions --language en
 
-# Actual local audio inference for singing, without speech-only filtering
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --audio-only --no-vad --language en
+# Local audio transcription with speech filtering disabled
+transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --no-vad --language en
 ```
 
-Local files, direct media URLs and Twitch still use audio inference. Audio model, VAD and device settings apply only when audio inference is selected; captions do not load a speech model's weights or acquire invented word probabilities.
+Local files, direct media URLs and Twitch use audio recognition. Caption-only runs use provider cue timestamps and skip audio acquisition and model inference.
 
 ## How the output identifies its source
 
@@ -51,7 +53,7 @@ Example:
 transcript_20261212T140506Z_youtube_hz1_UhKSKGQ_youtube-auto-captions_r0123456789ab.json
 ```
 
-JSON schema 1.3 includes `generation.method`, `audio_transcribed`, selection details and caption metadata/fallback reason where applicable. TXT has a generation header. WebVTT has a standard `NOTE` metadata block. SRT keeps valid cue syntax and identifies the method in its filename; request JSON alongside it for detailed provenance. No fake spoken subtitle is inserted as a metadata label.
+JSON schema 1.3 includes `generation.method`, `audio_transcribed`, selection details and caption metadata where applicable. TXT has a generation header. WebVTT has a standard `NOTE` metadata block. SRT keeps valid cue syntax and identifies the method in its filename; request JSON alongside it for detailed provenance. No fake spoken subtitle is inserted as a metadata label.
 
 Caption timing comes from platform cues. Missing word boundaries stay missing; caption cues are not described as forced-aligned local word timing. For caption-only runs, audio analysis is marked false, raw media `source.sha256` is null, and `caption_sha256` identifies the retrieved caption bytes. A caption hash must not be treated as a video/audio content hash.
 

@@ -1,3 +1,5 @@
+from math import isfinite
+
 from transcriber.diagnostics.messages import (
     DURATION_LIMIT,
     LIVE_UNSUPPORTED,
@@ -6,7 +8,12 @@ from transcriber.diagnostics.messages import (
 )
 from transcriber.errors import TranscriptionError
 from transcriber.feedback.constants import DOWNLOAD_COMPLETE_STAGE
-from transcriber.ingestion.constants import PLAYLIST_TYPES, UNFINISHED_LIVE_STATES
+from transcriber.ingestion.constants import (
+    HLS_DOWNLOAD_PROTOCOLS,
+    PLAYLIST_TYPES,
+    TWITCH_VOD_EXTRACTOR,
+    UNFINISHED_LIVE_STATES,
+)
 from transcriber.ingestion.settings import InputLimits
 
 
@@ -19,6 +26,19 @@ def validate_platform_info(info: dict, limits: InputLimits) -> None:
         raise TranscriptionError(DURATION_LIMIT)
     if info.get("filesize") and info["filesize"] > limits.max_bytes:
         raise TranscriptionError(SIZE_LIMIT)
+
+
+def twitch_hls_playback_duration(info: dict) -> float | None:
+    duration = info.get("duration")
+    if (
+        info.get("extractor_key") == TWITCH_VOD_EXTRACTOR
+        and info.get("protocol") in HLS_DOWNLOAD_PROTOCOLS
+        and isinstance(duration, int | float)
+        and isfinite(duration)
+        and duration > 0
+    ):
+        return float(duration)
+    return None
 
 
 class PlatformDownloadGuard:

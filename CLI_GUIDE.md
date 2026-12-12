@@ -32,25 +32,29 @@ Local file URL (encode spaces as `%20`):
 transcribe "file:///path/to/my%20recording.wav"
 ```
 
-YouTube — the supplied test video:
+YouTube audio transcription:
 
 ```bash
 transcribe "https://www.youtube.com/watch?v=M403FJRHH34" --language en
 ```
 
-YouTube now prefers existing provider captions and falls back to audio. To opt out and always run local audio recognition:
+Retrieve an existing YouTube caption track with a separate command.
 
 ```bash
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --audio-only
+transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --youtube-captions
 ```
 
-For singing, use `--audio-only --no-vad`; speech filtering can remove vocals. This improves coverage on the supplied song but does not guarantee lyric accuracy. See [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md).
+If captions are unavailable, the command exits with `YOUTUBE_CAPTIONS_UNAVAILABLE`. Omit `--youtube-captions` to run local audio recognition. Existing scripts may still pass `--audio-only` to request the default audio mode explicitly.
+
+For singing, use `--no-vad` to keep vocals that speech filtering can remove. See [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md).
 
 Twitch completed recording:
 
 ```bash
 transcribe "https://www.twitch.tv/videos/VIDEO_ID"
 ```
+
+See [the Twitch smoke test](docs/VALIDATION.md#twitch-vod-end-to-end-validation) for a verified public highlight and the repeatable download-to-export test.
 
 Direct online audio/video file:
 
@@ -96,6 +100,17 @@ transcribe "video.mkv" --audio-stream 1
 
 The default model is `small` on CPU. Try `tiny` for a faster check or `large-v3` for a larger model that requires more memory/time. Accuracy depends on the recording.
 
+## Long recordings and clip ranges
+
+Recognition uses one model and processes at most 120 seconds of audio per core window, with up to two extra seconds of context on each side. Lower `--window-seconds` within the 10–120 second range if you need smaller inference buffers.
+
+```bash
+python3 start.py "recording.mp4" --window-seconds 60
+python3 start.py "recording.mp4" --start-seconds 120 --end-seconds 180
+```
+
+Clip ranges use the original playback clock. A clip beginning at 120 seconds still has timestamps near 120 seconds in every export. Either end can be omitted. The CLI still reads and prepares the source in full. A range limits recognition work. When available, JSON records the actual range and the number of inference windows. If adjacent windows share VAD context, the exact total duration retained after filtering may be unavailable.
+
 ## Progress and stopping
 
 The CLI shows stages, elapsed time and measurable progress. Interactive terminals get a live display; redirected output gets plain lines. Unknown work, such as model loading, does not get a guessed percentage.
@@ -124,7 +139,9 @@ Press **Ctrl+C** to cancel. Temporary media is removed; existing outputs stay in
 | Error | What to do |
 | --- | --- |
 | `FILE_NOT_FOUND` | Check the path and quote spaces. |
+| `URL_ESCAPED` | Copy the URL from the browser and quote it in the shell. Leave characters such as `?` and `=` unescaped inside the quotes. |
 | `DNS_FAILED` | Check internet/DNS access. If running in an agent sandbox, allow network access and retry. |
+| `YOUTUBE_CAPTIONS_UNAVAILABLE` | Check available subtitle languages and video access, or omit `--youtube-captions` for local recognition. |
 | `JAVASCRIPT_UNAVAILABLE` | Install supported Node.js/Deno on PATH and run `uv sync --locked`. |
 | `LOGIN_REQUIRED` / `ACCESS_DENIED` | Check access in a browser or provide an authorized local copy. |
 | `RATE_LIMITED` / `NETWORK_TIMEOUT` | Check connectivity and wait before retrying. |
@@ -133,9 +150,11 @@ Press **Ctrl+C** to cancel. Temporary media is removed; existing outputs stay in
 | `OUTPUT_EXISTS` | Retry for a new run token, or choose another directory. `--overwrite` explicitly permits replacing a colliding output. |
 | `NO_AUDIO` / `TRACK_MISSING` | Choose media with sound or another audio-track index. |
 | `NETWORK_BLOCKED` | Use a public URL; for your own trusted local server, add `--allow-private-network`. |
+| `AUDIO_RANGE_INVALID` | Choose start and end times within the source duration. |
 | No speech detected | Check the audio track and try specifying `--language`. |
+| The speech filter retained no audio | If the source has singing or speech over music, retry with `--no-vad`. |
 
-For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Long recordings can still require substantial RAM. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
+For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Shorter inference windows can reduce memory pressure. The prepared audio and generated text still scale with recording length. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
 
 Completed YouTube/Twitch recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
 
@@ -170,7 +189,7 @@ Use the same model from the same directory. Set both variables on macOS or Linux
 UV_OFFLINE=1 HF_HUB_OFFLINE=1 uv run --locked transcribe imports/sample.wav --language en
 ```
 
-Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH; keep one installed for audio fallback. Local files, direct media URLs and Twitch do not require YouTube's JavaScript runtime.
+Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH for local transcription of YouTube audio. Local files, direct media URLs and Twitch do not require YouTube's JavaScript runtime.
 
 PyAV wheels include FFmpeg libraries for decoding. Some platform extraction formats may additionally need a system FFmpeg executable; a playable local copy is the fallback.
 

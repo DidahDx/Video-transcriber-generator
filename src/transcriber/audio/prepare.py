@@ -7,6 +7,8 @@ from transcriber.audio.constants import (
     ALLOWED_MEDIA_DEMUXERS,
     ALLOWED_MEDIA_PROTOCOLS,
     CONTAINER_DURATION_TOLERANCE_SECONDS,
+    HLS_CLOCK_RECONSTRUCTED_WARNING,
+    MPEGTS_DEMUXER,
     PCM_CHANNELS,
     PCM_FORMAT,
     PCM_LAYOUT,
@@ -55,14 +57,22 @@ def stream_metadata(container, stream, stream_index: int) -> dict:
 
 
 def decode_selected_stream(
-    container, stream, destination: Path, origin: float, max_duration: float, progress
+    container,
+    stream,
+    destination: Path,
+    origin: float,
+    max_duration: float,
+    progress,
+    hls_playback_duration: float | None,
 ):
     resampler = av.AudioResampler(format=PCM_FORMAT, layout=PCM_LAYOUT, rate=SAMPLE_RATE)
     with wave.open(str(destination), "wb") as output:
         output.setnchannels(PCM_CHANNELS)
         output.setsampwidth(PCM_SAMPLE_WIDTH)
         output.setframerate(SAMPLE_RATE)
-        writer = TimelineWriter(output, origin, max_duration)
+        writer = TimelineWriter(
+            output, origin, max_duration, hls_playback_duration=hls_playback_duration
+        )
         for frame in container.decode(stream):
             for converted in resampler.resample(frame):
                 writer.consume(converted)
@@ -78,11 +88,18 @@ def decode_selected_stream(
             writer.consume(converted)
     if not writer.statistics.samples:
         raise TranscriptionError(EMPTY_AUDIO)
+    writer.validate_hls_duration()
     return writer
 
 
 def prepare_audio(
-    source: Path, destination: Path, stream_index: int, max_duration: float, progress
+    source: Path,
+    destination: Path,
+    stream_index: int,
+    max_duration: float,
+    progress,
+    *,
+    hls_playback_duration: float | None = None,
 ):
     progress.update("decoding", "Decoding and analyzing audio…")
     try:
@@ -102,6 +119,7 @@ def prepare_audio(
                 metadata["container_start_seconds"],
                 max_duration,
                 progress,
+                hls_playback_duration if container.format.name == MPEGTS_DEMUXER else None,
             )
     except av.error.FFmpegError as exc:
         raise TranscriptionError(DECODE_FAILED) from exc
@@ -110,4 +128,8 @@ def prepare_audio(
         inserted_timeline_gap_seconds=round(writer.gap_samples / SAMPLE_RATE, SECONDS_ROUND_DIGITS),
         warnings=writer.warnings,
     )
+    if writer.clock_resets:
+        metadata["timing"] = "twitch_hls_reconstructed_playback_timeline"
+        metadata["timestamp_discontinuities"] = writer.clock_resets
+        metadata["warnings"].append(HLS_CLOCK_RECONSTRUCTED_WARNING)
     return metadata

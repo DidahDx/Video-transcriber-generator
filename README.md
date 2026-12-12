@@ -2,7 +2,7 @@
 
 A working CLI for timestamped transcription of local audio/video files, `file://` URLs, YouTube/Twitch recordings and direct HTTP(S) media URLs. Speech recognition runs locally with faster-whisper. No API key or UI is required. Transcription runs on your device without per-minute charges or a cloud transcription service. Once the model weights are available, local files can be transcribed without internet access.
 
-YouTube links now prefer available provider captions, with local audio fallback. Use `--audio-only` to opt out, or `--audio-only --no-vad` for the evaluated singing configuration. The generation method is recorded in filenames and output metadata. See [YouTube transcription research and selection rules](docs/YOUTUBE_TRANSCRIPTS.md).
+YouTube links transcribe the audio locally by default. Use `--youtube-captions` to retrieve an existing caption track, or `--no-vad` to transcribe singing with speech filtering disabled. The generation method is recorded in filenames and output metadata. See [YouTube transcription research and selection rules](docs/YOUTUBE_TRANSCRIPTS.md).
 
 ## Quickstart from a fresh copy
 
@@ -16,13 +16,19 @@ The launcher sets up Python 3.12 and installs the locked dependencies as needed.
 
 Run `python3 start.py --help` for options. For a public test recording, offline use, or setup without the launcher, see the [CLI guide](CLI_GUIDE.md#manual-setup).
 
-For YouTube audio extraction, install Node.js or Deno. The CLI tries existing YouTube captions first. Add `--audio-only` to transcribe the audio locally. See the [CLI guide](CLI_GUIDE.md) for more commands and troubleshooting.
+For YouTube audio extraction, install Node.js or Deno. To retrieve YouTube's existing captions, use a separate invocation.
+
+```bash
+python3 start.py "https://www.youtube.com/watch?v=VIDEO_ID" --youtube-captions
+```
+
+Replace `VIDEO_ID` with your video's ID. See the [CLI guide](CLI_GUIDE.md) for troubleshooting.
 
 Generated files are Git-ignored and named with a UTC run timestamp, source provider/ID and a unique run token. `--name` adds an optional label. See [output naming and retrieval](docs/OUTPUT_NAMING.md).
 
-The CLI preserves silence and audio/video offsets. It provides live or plain progress, JSON events for automation, recovery instructions on errors, configurable input limits and protected output publication. Native Whisper word timing is estimated; separate forced alignment and speaker diarization remain future work.
+The CLI preserves silence and audio/video offsets. It transcribes long recordings in bounded windows and supports retrying a [playback time range](CLI_GUIDE.md#long-recordings-and-clip-ranges). It provides live or plain progress, JSON events for automation, recovery instructions on errors, configurable input limits and protected output publication. Native Whisper word timing is estimated; separate forced alignment and speaker diarization remain future work.
 
-Project rules: [AGENTS.md](AGENTS.md). Research/planning: [RESEARCH.md](RESEARCH.md), [AUDIO_ANALYSIS.md](AUDIO_ANALYSIS.md), [INPUTS.md](INPUTS.md). Those research documents describe a broader future application; the implemented scope is the CLI documented in the guide.
+Project rules: [AGENTS.md](AGENTS.md). Research/planning: [RESEARCH.md](RESEARCH.md), [AUDIO_ANALYSIS.md](AUDIO_ANALYSIS.md), [INPUTS.md](INPUTS.md). The CLI guide describes the current features.
 
 See [validation results](docs/VALIDATION.md), [architecture](docs/ARCHITECTURE.md), [security boundary](docs/SECURITY.md) and [CLI feedback research](docs/CLI_FEEDBACK.md) for implementation details and tested limits.
 
