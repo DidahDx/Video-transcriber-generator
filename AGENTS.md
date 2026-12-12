@@ -82,7 +82,7 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 
 - Check the official latest release of each action when adding or updating a workflow. Select the latest compatible stable release, pin its full commit SHA, and put the release tag beside it in a comment. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 - The test workflow uses checkout v7.0.1 and setup-uv v10.4.2, verified against upstream releases on 12 December 2026. setup-uv uses its newest checksummed uv build. [actions/checkout releases](https://github.com/actions/checkout/releases/latest), [astral-sh/setup-uv releases](https://github.com/astral-sh/setup-uv/releases/latest), [uv GitHub Actions guide](https://docs.astral.sh/uv/guides/integration/github/)
-- Keep local and CI commands synchronized with [the quality checks guide](docs/QUALITY_CHECKS.md). Run Ruff lint and formatting plus pytest with strict configuration, markers, and resource warnings. Push and pull request checks run the loopback HTTP test without model downloads or private fixtures. Keep live YouTube reference evaluations and performance measurement opt-in.
+- Keep local and CI commands synchronized with [the quality checks guide](docs/QUALITY_CHECKS.md). Run Ruff lint and formatting plus pytest with strict configuration, markers, and resource warnings. Run the loopback HTTP test without model downloads or private fixtures. After the tests pass, benchmark the checksummed public speech sample on pushes, pull requests, and manual runs. Keep live YouTube reference evaluations opt-in.
 
 ## Timestamp and transcript integrity
 

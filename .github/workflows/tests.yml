@@ -4,11 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      benchmark:
-        description: Measure transcription time and peak memory on the public speech sample
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -47,7 +42,6 @@ jobs:
           -W error::ResourceWarning -W error::pytest.PytestUnraisableExceptionWarning
 
       - name: Measure offline transcription
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.benchmark }}
         env:
           BENCHMARK_DIR: ${{ runner.temp }}/transcriber-benchmark
           SAMPLE_URL: https://raw.githubusercontent.com/ggml-org/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav
