@@ -180,11 +180,37 @@ ALIGNMENT_TEXT_INVALID = ErrorMessage(
     "Use a UTF-8 text file of at most 32 KiB with one English line per cue.",
     EXIT_USAGE,
 )
+ALIGNMENT_ANCHORS_INVALID = ErrorMessage(
+    "ALIGNMENT_ANCHORS_INVALID",
+    "The alignment anchors are invalid.",
+    "Use increasing lyric line numbers and playback seconds within the selected range.",
+    EXIT_USAGE,
+)
 ALIGNMENT_LIMIT = ErrorMessage(
     "ALIGNMENT_LIMIT",
     "The requested alignment exceeds the clip or text processing limit.",
     "Align matching text and audio excerpts of at most five minutes at a time.",
     EXIT_USAGE,
+)
+BUNDLE_INVALID = ErrorMessage(
+    "BUNDLE_INVALID",
+    "The transcript bundle is missing files or failed integrity checks.",
+    "Use the original manifest and all matching exports in one directory.",
+)
+BUNDLE_VERSION_UNSUPPORTED = ErrorMessage(
+    "BUNDLE_VERSION_UNSUPPORTED",
+    "This manifest schema version is unsupported.",
+    "Use a CLI version that can read this manifest.",
+)
+TRANSCRIPT_INVALID = ErrorMessage(
+    "TRANSCRIPT_INVALID",
+    "The transcript JSON could not be read as a complete timestamped result.",
+    "Choose an original transcript JSON file from a completed run.",
+)
+TRANSCRIPT_VERSION_UNSUPPORTED = ErrorMessage(
+    "TRANSCRIPT_VERSION_UNSUPPORTED",
+    "This transcript schema version is unsupported.",
+    "Use a CLI version that can read the original transcript.",
 )
 OUTPUT_NAME_INVALID = ErrorMessage(
     "OUTPUT_NAME_INVALID",

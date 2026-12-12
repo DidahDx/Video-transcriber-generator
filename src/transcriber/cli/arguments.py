@@ -67,6 +67,17 @@ def add_recognition_arguments(parser: argparse.ArgumentParser):
         metavar="FILE",
         help="Align supplied English lyrics or transcript lines instead of recognising words",
     )
+    group.add_argument(
+        "--alignment-anchors",
+        type=Path,
+        metavar="FILE",
+        help="JSON start anchors for groups of supplied lyric or transcript lines",
+    )
+    group.add_argument(
+        "--mixed-language",
+        action="store_true",
+        help="Enable experimental language redetection for multilingual audio",
+    )
     mode = group.add_mutually_exclusive_group()
     mode.add_argument(
         "--audio-only", action="store_true", help="Transcribe audio locally (default)"

@@ -2,6 +2,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from transcriber.alignment.anchors import read_anchors
 from transcriber.alignment.service import align_reference, refine_asr_timings
 from transcriber.alignment.text import read_reference
 from transcriber.audio.constants import PREPARED_AUDIO_FILENAME
@@ -44,11 +45,17 @@ def recognition_settings(args) -> RecognitionSettings:
         start_seconds=args.start_seconds or 0,
         end_seconds=args.end_seconds,
         model_revision=args.model_revision,
+        mixed_language=args.mixed_language,
     )
 
 
 def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) -> Transcript:
     reference = read_reference(args.align_text) if args.align_text else None
+    anchors = (
+        read_anchors(args.alignment_anchors, len(reference.lines))
+        if args.alignment_anchors
+        else None
+    )
     source = resolve_source(args.source, workdir, limits, progress, args.direct_url)
     progress.update("fingerprinting", "Fingerprinting source media…")
     metadata = source.metadata()
@@ -63,7 +70,9 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
     )
     settings = recognition_settings(args)
     if reference:
-        return align_reference(prepared, metadata, audio, settings, reference, progress)
+        return align_reference(
+            prepared, metadata, audio, settings, reference, progress, anchors=anchors
+        )
     transcript = transcribe_audio(prepared, metadata, audio, settings, progress)
     return (
         refine_asr_timings(transcript, prepared, settings, progress) if args.align else transcript

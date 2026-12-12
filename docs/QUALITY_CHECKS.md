@@ -17,6 +17,19 @@ To apply formatting locally, run `uv run --locked --no-sync ruff format start.py
 
 The [Tests workflow](../.github/workflows/tests.yml) runs these checks on pushes and pull requests. The suite exercises the local HTTP server, audio decoding and CLI cleanup without downloading weights. Private reference tests remain opt-in.
 
+## Score speech and timing
+
+The CI speech smoke pins the Whisper revision, checks a known phrase and verifies the JSON file against its completion manifest. Run the same check with a cached model and the checksummed public sample from the workflow.
+
+```bash
+HF_HUB_OFFLINE=1 uv run --locked transcribe imports/sample.wav --language en --model small \
+  --model-revision 536b0662742c02347bc0e980a01041f333bce120 --formats json
+uv run --locked python -m tests.reference_audio.scorecard tests/reference_audio/public_speech.json \
+  "transcripts/<run>.json" --verify-smoke
+```
+
+For an authorized local reference, omit `--verify-smoke` and provide a JSON reference with `slice`, `source_sha256` and `text`. Add `word_anchors` as entries containing the zero-based `word_index` in the normalized reference text, plus human-checked `start` and `end` seconds. Save these local references under `imports/`. The report includes WER, CER, matched-anchor coverage, median and p95 boundary error, and false words per minute for empty references. The public CI clip has an independent text reference and no manual word boundaries.
+
 ## Which checker to use
 
 | What you want to catch | Tool and when to use it |

@@ -19,6 +19,12 @@ from transcriber.transcription.settings import RecognitionSettings
 from transcriber.transcripts.models import Segment, Word
 
 
+def language_detection_mode(settings: RecognitionSettings) -> str:
+    if settings.language is not None:
+        return "explicit"
+    return "per_window" if settings.mixed_language else "first_speech_window"
+
+
 def engine_metadata(settings: RecognitionSettings) -> dict:
     return {
         "name": ENGINE_DISTRIBUTION,
@@ -33,6 +39,7 @@ def engine_metadata(settings: RecognitionSettings) -> dict:
         "vad": "silero" if settings.vad else None,
         "vad_provenance": None,
         "beam_size": BEAM_SIZE,
+        "language_detection": language_detection_mode(settings),
         "speaker_diarization": False,
     }
 

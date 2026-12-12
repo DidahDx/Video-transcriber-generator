@@ -28,6 +28,17 @@ HF_HUB_OFFLINE=1 /usr/bin/time -l .venv/bin/transcribe \
 
 When comparing revisions, generate the repeated clip by concatenating six copies of the sample's PCM frames at the original format. Report the median and range over multiple fresh processes. Track startup and first segment separately from wall time, CPU time, peak RSS, temporary disk, cancellation latency, transcript word error rate (WER), and timestamp drift. Keep the model, input, VAD, beam size, and export formats fixed per comparison. Also benchmark real dialogue, noisy speech, singing, and long VODs with delayed starts, silence, and track offsets.
 
+## Multi-hour sparse-speech benchmark
+
+Run with the checksummed public clip and cached Whisper small weights.
+
+```bash
+uv run --locked python -m tests.reference_audio.long_recording imports/sample.wav --hours 1
+uv run --locked python -m tests.reference_audio.long_recording imports/sample.wav --hours 4
+```
+
+The benchmark inserts the same 11-second speech clip three times, including across a nominal window boundary, and validates output visibility, manifest checksums, playback offsets and work-directory cleanup. It reports whole-job time, child peak RSS and a sampled temporary WAV disk peak. On the development Apple Silicon Mac, the one- and four-hour runs took 10.09 and 15.51 seconds, used about 964 and 1,062 MiB peak RSS, and wrote about 110 and 439 MiB of prepared audio. Both runs found all three utterances and had two word errors in the final excerpt. An independent one-hour run returned exit code 130 about 0.12 seconds after SIGINT during transcription, and cleanup left no temporary media or completion manifest. These are sparse-speech measurements. Sustained conversation, GPU behavior and restart checkpoints need separate work.
+
 ## Baseline execution model and limitations
 
 | Stage | Execution | What to watch |

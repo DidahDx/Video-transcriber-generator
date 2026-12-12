@@ -4,6 +4,7 @@ MODEL_FILENAME = "model.int8.onnx"
 VOCAB_FILENAME = "vocab.json"
 ALIGNMENT_LANGUAGE = "en"
 TIMING_METHOD = "wav2vec2_ctc_forced_alignment"
+USER_LINE_TIMING_METHOD = "user_supplied_line_timing"
 WINDOW_SECONDS = 20
 CONTEXT_SECONDS = 1
 STRIDE_SAMPLES = 320

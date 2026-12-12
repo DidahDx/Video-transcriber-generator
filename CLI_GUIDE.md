@@ -115,6 +115,23 @@ Refinement preserves the spoken transcript and keeps Whisper timings for segment
 
 The JSON field `subtitle_quality` reports readability issues by cue number, including reading speed above 20 characters per second, more than two lines, lines longer than 42 characters, and display time below 0.8 seconds. A warning points to the report when cues are flagged. These checks do not retime the exports. See [alignment validation](docs/VALIDATION.md#local-forced-alignment-and-subtitle-checks).
 
+### Songs and mixed-language speech
+
+Use `--alignment-anchors` with `--align-text` to guide a known-text alignment. Each entry in the JSON array gives the one-based nonblank lyric line and its approximate position in original playback seconds. With start-only anchors the local aligner searches between consecutive anchors, and it can leave lines untimed.
+
+```json
+[{"line": 1, "start_seconds": 5.0}, {"line": 7, "start_seconds": 27.5}]
+```
+
+For manually reviewed subtitle timing, supply `end_seconds` for every listed line. This writes those exact ranges as cues, leaves unlisted lines in the transcript without timing, and skips acoustic model inference. Use increasing, nonoverlapping ranges in either mode. Save private lyric and anchor inputs under the ignored `imports/` folder.
+
+```bash
+python3 start.py "song.wav" --align-text imports/lyrics.txt --alignment-anchors imports/anchors.json
+python3 start.py "conversation.wav" --mixed-language
+```
+
+`--mixed-language` enables experimental language redetection during local recognition. Use it on audio with language switches and compare with the default on your recordings. A single output language remains the primary detected language, and individual word language labels are unavailable.
+
 ## Long recordings and clip ranges
 
 Recognition uses one model and processes at most 120 seconds of audio per core window, with up to two extra seconds of context on each side. Lower `--window-seconds` within the 10–120 second range if you need smaller inference buffers.
@@ -125,6 +142,8 @@ python3 start.py "recording.mp4" --start-seconds 120 --end-seconds 180
 ```
 
 Clip ranges use the original playback clock. A clip beginning at 120 seconds still has timestamps near 120 seconds in every export. Either end can be omitted. The CLI still reads and prepares the source in full. A range limits recognition work. When available, JSON records the actual range and the number of inference windows. If adjacent windows share VAD context, the exact total duration retained after filtering may be unavailable.
+
+For explicit clip ranges, JSON includes `audio.selected_signal` with levels and silence for the selected samples. The top-level audio measurements retain their whole-track scope. Selected-range low-level duration is measured using one-second blocks and can include a shorter final block.
 
 ## Progress and stopping
 
@@ -171,6 +190,15 @@ Pass the exact commit reported by a previous run to reuse it. For example, this 
 HF_HUB_OFFLINE=1 python3 start.py "recording.wav" --model small \
   --model-revision 536b0662742c02347bc0e980a01041f333bce120 --formats json,srt
 ```
+
+### Verify or render saved transcripts offline
+
+```bash
+python3 start.py verify-exports "transcripts/run.manifest" --formats txt,json,srt,vtt
+python3 start.py reexport "transcripts/run.json" --formats srt,vtt
+```
+
+Verification prints JSON on success and returns a nonzero exit code for missing or changed files. Pass `--formats` when you require a particular complete set. Re-export supports transcript schemas 1.3 through 1.5 and records the original run ID in the new bundle. It does not load media or models. Refer to the [transcript JSON Schema](docs/schemas/transcript-1.5.schema.json) and [manifest JSON Schema](docs/schemas/export-manifest-1.0.schema.json). Use the verification command for checksum and filename checks across files.
 
 ## Common fixes
 

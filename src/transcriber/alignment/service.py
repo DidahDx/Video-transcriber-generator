@@ -2,6 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from transcriber.alignment.acoustics import load_acoustic_model
+from transcriber.alignment.anchors import Anchors
 from transcriber.alignment.constants import (
     ALIGNMENT_LANGUAGE,
     MAX_ALIGNMENT_SECONDS,
@@ -9,9 +10,11 @@ from transcriber.alignment.constants import (
     MODEL_REPO,
     MODEL_REVISION,
     TIMING_METHOD,
+    USER_LINE_TIMING_METHOD,
 )
 from transcriber.alignment.text import EncodedText, ReferenceText
 from transcriber.audio.constants import SAMPLE_RATE
+from transcriber.audio.range_statistics import report_selected_audio
 from transcriber.diagnostics.messages import (
     ALIGNMENT_FAILED,
     ALIGNMENT_LANGUAGE_UNSUPPORTED,
@@ -27,6 +30,7 @@ from transcriber.transcripts.provenance import METHOD_ALIGNED_TEXT
 from transcriber.transcripts.validation import validate_transcript
 
 ALIGNMENT_LOW_EVIDENCE = "Some lines could not be timed confidently. Review the alignment report."
+REVIEWED_TIMING_PARTIAL = "Some lines have no supplied timing and remain untimed."
 ASR_ALIGNMENT_PARTIAL = "Some segments kept their original Whisper word timings."
 
 
@@ -95,6 +99,22 @@ def refine_asr_timings(
     return transcript
 
 
+def reference_segments(texts: list[str], groups: list, reviewed: dict) -> tuple[list, list]:
+    segments, lines = [], []
+    for index, (text, words) in enumerate(zip(texts, groups, strict=True)):
+        if index in reviewed:
+            span = reviewed[index]
+            start, end = span.start / SAMPLE_RATE, span.end / SAMPLE_RATE
+            method = USER_LINE_TIMING_METHOD
+        else:
+            start, end = (words[0].start, words[-1].end) if words else (None, None)
+            method = TIMING_METHOD
+        lines.append({"text": text, "start": start, "end": end})
+        if start is not None:
+            segments.append(Segment(start, end, text, words, timing_method=method))
+    return segments, lines
+
+
 def align_reference(
     audio_path: Path,
     source: dict,
@@ -102,31 +122,36 @@ def align_reference(
     settings: RecognitionSettings,
     reference: ReferenceText,
     progress,
+    *,
+    anchors: Anchors | None = None,
 ) -> Transcript:
     with open_prepared_audio(audio_path) as audio:
         selected = selected_audio_range(audio.getnframes(), settings)
         if selected.seconds > MAX_ALIGNMENT_SECONDS:
             raise TranscriptionError(ALIGNMENT_LIMIT)
         progress.update("aligning", "Aligning supplied English text to the audio locally…")
-        if metadata["digitally_silent"]:
+        if selected.start or settings.end_seconds is not None:
+            metadata = report_selected_audio(audio, metadata, selected.start, selected.end)
+        reviewed = anchors.reviewed_intervals(selected) if anchors and anchors.reviewed else {}
+        sections = (
+            list(anchors.sections(selected, reference.lines))
+            if anchors and not reviewed
+            else [(selected, reference.lines)]
+        )
+        silent = metadata.get("selected_signal", metadata)["digitally_silent"]
+        if silent or reviewed:
             groups = [[] for _ in reference.lines]
         else:
             model = load_acoustic_model(settings.model_dir)
-            groups = align_groups(model, audio, selected, reference.lines)
-    segments, lines = [], []
-    for text, words in zip(reference.lines, groups, strict=True):
-        start, end = (words[0].start, words[-1].end) if words else (None, None)
-        lines.append({"text": text, "start": start, "end": end})
-        if words:
-            segments.append(Segment(start, end, text, words, timing_method=TIMING_METHOD))
-    if selected.start or settings.end_seconds is not None:
-        metadata["transcription_range"] = {
-            "start_seconds": selected.start / SAMPLE_RATE,
-            "end_seconds": selected.end / SAMPLE_RATE,
-        }
+            groups = [
+                words
+                for section, texts in sections
+                for words in align_groups(model, audio, section, texts)
+            ]
+    segments, lines = reference_segments(reference.lines, groups, reviewed)
     warnings = list(metadata["warnings"])
     if len(segments) != len(lines):
-        warnings.append(ALIGNMENT_LOW_EVIDENCE)
+        warnings.append(REVIEWED_TIMING_PARTIAL if reviewed else ALIGNMENT_LOW_EVIDENCE)
     generation = {
         "method": METHOD_ALIGNED_TEXT,
         "audio_transcribed": False,
@@ -138,6 +163,11 @@ def align_reference(
         source, metadata, {}, ALIGNMENT_LANGUAGE, None, segments, warnings, generation=generation
     )
     report = record_alignment(transcript, len(lines), len(segments), "lines")
-    report.update(lines=lines, model_loaded=not metadata["digitally_silent"])
+    report.update(lines=lines, model_loaded=not (silent or reviewed))
+    if reviewed:
+        report.update(method=USER_LINE_TIMING_METHOD, model=None, revision=None)
+    if anchors:
+        report["anchor_sha256"] = anchors.sha256
+        report["anchor_count"] = len(anchors.starts)
     validate_transcript(transcript)
     return transcript

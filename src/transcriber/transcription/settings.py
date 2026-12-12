@@ -25,3 +25,4 @@ class RecognitionSettings:
     start_seconds: float = 0
     end_seconds: float | None = None
     model_revision: str | None = None
+    mixed_language: bool = False

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from transcriber.audio.constants import SAMPLE_RATE
+from transcriber.audio.range_statistics import report_selected_audio
 from transcriber.diagnostics.messages import INFERENCE_FAILED
 from transcriber.errors import TranscriptionError
 from transcriber.transcription.adapter import engine_metadata
@@ -21,7 +21,9 @@ def transcribe_audio(
     try:
         with open_prepared_audio(audio_path) as prepared:
             selected = selected_audio_range(prepared.getnframes(), settings)
-            if audio["digitally_silent"]:
+            if selected.start or settings.end_seconds is not None:
+                audio = report_selected_audio(prepared, audio, selected.start, selected.end)
+            if audio.get("selected_signal", audio)["digitally_silent"]:
                 metadata["inference_skipped"] = True
                 result = WindowRecognition()
             else:
@@ -30,15 +32,6 @@ def transcribe_audio(
         raise
     except Exception as exc:
         raise TranscriptionError(INFERENCE_FAILED) from exc
-    if selected.start or settings.end_seconds is not None:
-        audio = {
-            **audio,
-            "transcription_range": {
-                "start_seconds": selected.start / SAMPLE_RATE,
-                "end_seconds": selected.end / SAMPLE_RATE,
-            },
-        }
-
     if metadata.get("inference_skipped", False):
         warnings = [*audio["warnings"], SILENT_AUDIO_WARNING]
     else:

@@ -64,6 +64,7 @@ def recognize_window(model, samples, window: InferenceWindow, settings, language
         vad_filter=settings.vad,
         vad_parameters={"min_silence_duration_ms": VAD_MIN_SILENCE_MS} if settings.vad else None,
         condition_on_previous_text=False,
+        multilingual=settings.mixed_language,
         initial_prompt=settings.initial_prompt,
     )
     segments = []
@@ -103,7 +104,9 @@ def recognize_windows(
                     model_provenance=provenance,
                     vad_provenance=vad_provenance() if settings.vad else None,
                 )
-            language = settings.language or (result.language if result.segments else None)
+            language = settings.language
+            if not settings.mixed_language and result.segments:
+                language = language or result.language
             progress.update(
                 "transcribing",
                 "Transcribing audio windows…",

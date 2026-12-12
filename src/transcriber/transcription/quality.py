@@ -15,7 +15,8 @@ def quality_warnings(audio: dict, segments: list[Segment], *, vad_removed_all: b
         warnings.append(VAD_REMOVED_ALL_WARNING if vad_removed_all else NO_SPEECH_WARNING)
     if any(not s.words or any(w.start == w.end for w in s.words) for s in segments):
         warnings.append(UNCERTAIN_TIMING_WARNING)
-    if audio["rms_dbfs"] is not None and audio["rms_dbfs"] < LOW_AVERAGE_LEVEL_DBFS:
+    rms_dbfs = audio.get("selected_signal", audio)["rms_dbfs"]
+    if rms_dbfs is not None and rms_dbfs < LOW_AVERAGE_LEVEL_DBFS:
         warnings.append(LOW_LEVEL_WARNING)
     if any(
         (s.provider_start is not None and s.start < s.provider_start)
