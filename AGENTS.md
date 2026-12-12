@@ -82,7 +82,7 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 
 - Check the official latest release of each action when adding or updating a workflow. Select the latest compatible stable release, pin its full commit SHA, and put the release tag beside it in a comment. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 - The test workflow uses checkout v7.0.1 and setup-uv v10.4.2, verified against upstream releases on 12 December 2026. setup-uv uses its newest checksummed uv build. [actions/checkout releases](https://github.com/actions/checkout/releases/latest), [astral-sh/setup-uv releases](https://github.com/astral-sh/setup-uv/releases/latest), [uv GitHub Actions guide](https://docs.astral.sh/uv/guides/integration/github/)
-- Run the same CI command locally with `uv run --locked --python 3.12 --extra dev pytest -q -ra`. CI runs the loopback HTTP integration test and works without ignored fixtures, model downloads, or YouTube credentials. Keep live YouTube reference evaluations opt-in.
+- Keep local and CI commands synchronized with [the quality checks guide](docs/QUALITY_CHECKS.md). Run Ruff lint and formatting plus pytest with strict configuration, markers, and resource warnings. Push and pull request checks run the loopback HTTP test without model downloads or private fixtures. Keep live YouTube reference evaluations and performance measurement opt-in.
 
 ## Timestamp and transcript integrity
 
@@ -103,6 +103,17 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 - Test a real local audio file, a video file and the user-supplied online sample where accessible. Document blocked access honestly. Never present copied reference text as a generated result.
 - Update README commands, architecture/security notes and known limitations to match implemented behavior. Mark future functionality explicitly.
 - Provide concise progress updates and state what changed, how it was verified, and remaining material limitations.
+
+## Static and runtime quality checks
+
+- Use the locked Ruff version for Python lint and formatting. Review [the quality checks guide](docs/QUALITY_CHECKS.md) before adding overlapping tools. Use actionlint to validate workflow changes.
+- Use Python development mode in CI. Treat resource and unraisable-exception warnings as errors. Investigate unexpected retained resources with repeated runs, and compare profiler output with an import-only control before attributing native allocations to the CLI.
+
+## Performance and thread ownership
+
+- Use [the performance audit](docs/PERFORMANCE.md) when changing audio preparation, runtime threading, progress, or exports. Compare first-segment latency, wall time, peak RSS, cancellation, transcript accuracy, and timing with cached weights and identical inputs.
+- Keep one calling-thread orchestrator and one native inference worker for a single CLI job. Budget native threads and memory across workers before introducing concurrency. Initialize native logging before starting concurrent stderr writers when changing startup.
+- Preserve the original sample timeline, atomic export staging, and speech/song quality checks when bounding recognition memory. The maximum input duration is not an RSS guarantee.
 
 ## CLI building rules backed by research
 

@@ -11,8 +11,11 @@ from transcriber.transcripts.models import Segment, Transcript
 
 
 def validate_boundary(start: float, end: float, duration: float) -> None:
-    if not (math.isfinite(start) and math.isfinite(end)
-            and 0 <= start <= end <= duration + INFERENCE_END_TOLERANCE_SECONDS):
+    if not (
+        math.isfinite(start)
+        and math.isfinite(end)
+        and 0 <= start <= end <= duration + INFERENCE_END_TOLERANCE_SECONDS
+    ):
         raise TranscriptionError(TIMESTAMP_INVALID)
 
 
@@ -20,9 +23,11 @@ def validate_words(segment: Segment, duration: float) -> None:
     previous = segment.start
     for word in segment.words:
         validate_boundary(word.start, word.end, duration)
-        if (word.start < previous - WORD_ORDER_TOLERANCE_SECONDS
-                or word.start < segment.start - WORD_SEGMENT_TOLERANCE_SECONDS
-                or word.end > segment.end + WORD_SEGMENT_TOLERANCE_SECONDS):
+        if (
+            word.start < previous - WORD_ORDER_TOLERANCE_SECONDS
+            or word.start < segment.start - WORD_SEGMENT_TOLERANCE_SECONDS
+            or word.end > segment.end + WORD_SEGMENT_TOLERANCE_SECONDS
+        ):
             raise TranscriptionError(TIMESTAMP_INVALID)
         previous = word.start
 

@@ -176,13 +176,17 @@ PyAV wheels include FFmpeg libraries for decoding. Some platform extraction form
 
 ## Run checks
 
-With the environment activated, install the dev dependencies and run the checks:
+With the environment activated, install the dev dependencies and run the checks.
 
 ```bash
-ruff check src tests
-ruff format --check src tests
-pytest -q
+uv sync --locked --python 3.12 --extra dev
+ruff check start.py conftest.py src tests
+ruff format --check start.py conftest.py src tests
+HF_HUB_OFFLINE=1 python -X dev -m pytest -q -ra --strict-config --strict-markers \
+  -W error::ResourceWarning -W error::pytest.PytestUnraisableExceptionWarning
 ```
+
+See [quality checks](docs/QUALITY_CHECKS.md) to run the same checks in CI, measure transcription performance, or investigate memory retention.
 
 The HTTP integration test opens a loopback server. In restricted environments, use `pytest -q -m "not integration"`, then run `pytest -q -m integration` with socket permission. Generated-media tests do not replace actual speech-inference validation.
 

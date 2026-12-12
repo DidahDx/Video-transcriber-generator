@@ -28,8 +28,9 @@ def load_prepared_samples(path: Path) -> np.ndarray:
         position = 0
         while block := audio.readframes(SAMPLE_RATE * INFERENCE_AUDIO_BLOCK_SECONDS):
             values = np.frombuffer(block, dtype=PCM_DTYPE)
-            samples[position : position + len(values)] = values / PCM_SCALE
-            position += len(values)
+            end = position + len(values)
+            np.divide(values, PCM_SCALE, out=samples[position:end], dtype=samples.dtype)
+            position = end
         if position != len(samples):
             raise TranscriptionError(DECODE_FAILED)
     return samples
