@@ -78,6 +78,12 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 - Commit a reproducible lockfile. Upgrade deliberately with a vulnerability scan and relevant tests, including decoding/inference when native runtime packages change. Do not update silently on every transcription run.
 - Keep model identity/revision and inference configuration in result metadata where available. Models and media decoders are supply-chain inputs too.
 
+### GitHub Actions
+
+- Check the official latest release of each action when adding or updating a workflow. Select the latest compatible stable release, pin its full commit SHA, and put the release tag beside it in a comment. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+- The test workflow uses checkout v7.0.1 and setup-uv v10.4.2, verified against upstream releases on 12 December 2026. setup-uv uses its newest checksummed uv build. [actions/checkout releases](https://github.com/actions/checkout/releases/latest), [astral-sh/setup-uv releases](https://github.com/astral-sh/setup-uv/releases/latest), [uv GitHub Actions guide](https://docs.astral.sh/uv/guides/integration/github/)
+- Run the same CI command locally with `uv run --locked --python 3.12 --extra dev pytest -q -ra`. CI runs the loopback HTTP integration test and works without ignored fixtures, model downloads, or YouTube credentials. Keep live YouTube reference evaluations opt-in.
+
 ## Timestamp and transcript integrity
 
 - Preserve gaps, container/audio offsets and original-file time. Never concatenate speech intervals and forget their offset map.
