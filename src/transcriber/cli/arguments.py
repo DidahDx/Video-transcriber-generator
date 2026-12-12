@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from transcriber.cli.validation import nonnegative_int, positive_number
+from transcriber.cli.validation import nonnegative_int, nonnegative_number, positive_number
 from transcriber.exporting.constants import DEFAULT_FORMATS, DEFAULT_OUTPUT_DIRECTORY
 from transcriber.feedback.constants import DEFAULT_PROGRESS_MODE, PROGRESS_MODES
 from transcriber.ingestion.constants import (
@@ -15,6 +15,8 @@ from transcriber.transcription.constants import (
     DEFAULT_DEVICE,
     DEFAULT_MODEL,
     DEFAULT_MODEL_CACHE,
+    DEFAULT_WINDOW_SECONDS,
+    MIN_WINDOW_SECONDS,
     SUPPORTED_DEVICES,
 )
 
@@ -46,9 +48,25 @@ def add_recognition_arguments(parser: argparse.ArgumentParser):
     group.add_argument("--no-vad", action="store_true", help="Disable speech activity filtering")
     group.add_argument("--initial-prompt", help="Optional vocabulary/context in the audio language")
     group.add_argument(
-        "--audio-only",
+        "--window-seconds",
+        type=nonnegative_int,
+        default=DEFAULT_WINDOW_SECONDS,
+        help=f"Audio seconds per inference window ({MIN_WINDOW_SECONDS}–{DEFAULT_WINDOW_SECONDS})",
+    )
+    group.add_argument(
+        "--start-seconds", type=nonnegative_number, help="Start inference at this playback time"
+    )
+    group.add_argument(
+        "--end-seconds", type=positive_number, help="Stop inference at this playback time"
+    )
+    mode = group.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--audio-only", action="store_true", help="Transcribe audio locally (default)"
+    )
+    mode.add_argument(
+        "--youtube-captions",
         action="store_true",
-        help="Skip YouTube captions and always transcribe the audio locally",
+        help="Download existing YouTube captions without transcribing audio",
     )
 
 

@@ -1,6 +1,6 @@
 # Optimizing audio analysis and transcript timestamps
 
-Implementation update: measured song/spoken benchmarks and YouTube-caption preference are documented in [YOUTUBE_TRANSCRIPTS.md](docs/YOUTUBE_TRANSCRIPTS.md). Current CLI flags are in [CLI_GUIDE.md](CLI_GUIDE.md); engine selection is in [FREE_TRANSCRIPTION_ENGINES.md](docs/FREE_TRANSCRIPTION_ENGINES.md). The original candidate research below is not a claim that those backends are installed.
+Implementation update: measured song/spoken benchmarks and the explicit YouTube caption command are documented in [YOUTUBE_TRANSCRIPTS.md](docs/YOUTUBE_TRANSCRIPTS.md). Current CLI flags are in [CLI_GUIDE.md](CLI_GUIDE.md); engine selection is in [FREE_TRANSCRIPTION_ENGINES.md](docs/FREE_TRANSCRIPTION_ENGINES.md). The original candidate research below is not a claim that those backends are installed.
 
 Research update: 12 December 2026. Recommendations below are implementation and benchmark decisions, not measured results from this project.
 

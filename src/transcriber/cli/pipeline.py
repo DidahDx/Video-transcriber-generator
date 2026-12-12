@@ -4,7 +4,7 @@ from pathlib import Path
 
 from transcriber.audio.constants import PREPARED_AUDIO_FILENAME
 from transcriber.audio.prepare import prepare_audio
-from transcriber.cli.source_selection import preferred_youtube_transcript
+from transcriber.cli.source_selection import retrieve_requested_youtube_captions
 from transcriber.exporting.naming import RunIdentity, new_run, output_name
 from transcriber.exporting.paths import export_paths, safe_name, validate_output_paths
 from transcriber.exporting.writer import export_transcript
@@ -37,6 +37,9 @@ def recognition_settings(args) -> RecognitionSettings:
         cpu_threads=args.cpu_threads,
         vad=not args.no_vad,
         initial_prompt=args.initial_prompt,
+        window_seconds=args.window_seconds,
+        start_seconds=args.start_seconds or 0,
+        end_seconds=args.end_seconds,
     )
 
 
@@ -45,7 +48,14 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
     progress.update("fingerprinting", "Fingerprinting source media…")
     metadata = source.metadata()
     prepared = workdir / PREPARED_AUDIO_FILENAME
-    audio = prepare_audio(source.path, prepared, args.audio_stream, args.max_duration, progress)
+    audio = prepare_audio(
+        source.path,
+        prepared,
+        args.audio_stream,
+        args.max_duration,
+        progress,
+        hls_playback_duration=source.hls_playback_duration,
+    )
     return transcribe_audio(prepared, metadata, audio, recognition_settings(args), progress)
 
 
@@ -56,17 +66,16 @@ def process_source(args, workdir: Path, run: RunIdentity, progress) -> JobResult
         args.download_timeout,
         args.allow_private_network,
     )
-    transcript, fallback_reason = preferred_youtube_transcript(args, workdir, limits, progress)
-    if transcript is None:
+    if args.youtube_captions:
+        transcript = retrieve_requested_youtube_captions(args, workdir, limits, progress)
+    else:
         transcript = transcribe_source_audio(args, workdir, limits, progress)
         transcript.generation.update(
             audio_transcribed=not transcript.engine.get("inference_skipped", False),
-            selection="audio_only" if args.audio_only else "audio_fallback",
-            caption_fallback_reason=fallback_reason,
-            caption_attempted=fallback_reason is not None,
+            selection="audio_only" if args.audio_only else "audio_default",
+            caption_fallback_reason=None,
+            caption_attempted=False,
         )
-        if not args.audio_only and fallback_reason is None:
-            transcript.generation["selection"] = "audio_default"
     name = output_name(run, transcript.source, args.name, transcript.generation["method"])
     validate_output_paths(export_paths(args.output_dir, name, args.formats), args.overwrite)
     transcript.run = run.metadata(name, args.name)

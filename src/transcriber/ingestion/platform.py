@@ -23,6 +23,7 @@ from transcriber.ingestion.locations import parse_remote_url, safe_url
 from transcriber.ingestion.models import Source
 from transcriber.ingestion.platform_policy import (
     PlatformDownloadGuard,
+    twitch_hls_playback_duration,
     validate_platform_info,
 )
 from transcriber.ingestion.settings import InputLimits
@@ -80,4 +81,5 @@ def download_platform(url: str, workdir: Path, limits: InputLimits, progress) ->
         info.get("title"),
         provider="youtube" if parse_remote_url(url).hostname.lower() in YOUTUBE_HOSTS else "twitch",
         source_id=str(info.get("id") or DEFAULT_ONLINE_NAME),
+        hls_playback_duration=twitch_hls_playback_duration(info),
     )

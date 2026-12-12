@@ -7,6 +7,7 @@ from transcriber.transcription.constants import (
     DEFAULT_DEVICE,
     DEFAULT_MODEL,
     DEFAULT_MODEL_CACHE,
+    DEFAULT_WINDOW_SECONDS,
 )
 
 
@@ -20,3 +21,6 @@ class RecognitionSettings:
     cpu_threads: int = DEFAULT_CPU_THREADS
     vad: bool = True
     initial_prompt: str | None = None
+    window_seconds: int = DEFAULT_WINDOW_SECONDS
+    start_seconds: float = 0
+    end_seconds: float | None = None

@@ -10,6 +10,7 @@ from transcriber.cli.arguments import (
     add_recognition_arguments,
 )
 from transcriber.exporting.constants import FORMATS
+from transcriber.transcription.constants import DEFAULT_WINDOW_SECONDS, MIN_WINDOW_SECONDS
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +36,16 @@ def build_parser() -> argparse.ArgumentParser:
 def parse_arguments(argv: list[str] | None = None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.youtube_captions and args.direct_url:
+        parser.error("--youtube-captions cannot be combined with --direct-url")
+    if not MIN_WINDOW_SECONDS <= args.window_seconds <= DEFAULT_WINDOW_SECONDS:
+        parser.error(
+            f"--window-seconds must be between {MIN_WINDOW_SECONDS} and {DEFAULT_WINDOW_SECONDS}"
+        )
+    if args.youtube_captions and (args.start_seconds is not None or args.end_seconds is not None):
+        parser.error("Audio clip ranges cannot be used with --youtube-captions")
+    if args.end_seconds is not None and (args.start_seconds or 0) >= args.end_seconds:
+        parser.error("--end-seconds must be greater than --start-seconds")
     args.formats = list(dict.fromkeys(value.strip() for value in args.formats.split(",")))
     if not args.formats or any(value not in FORMATS for value in args.formats):
         parser.error("--formats must contain one or more of txt,json,srt,vtt")

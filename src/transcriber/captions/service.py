@@ -53,7 +53,7 @@ def youtube_caption_transcript(url, workdir, limits, language, feedback) -> Tran
         "caption_format": extension,
         "caption_sha256": checksum,
         "provider_model": None,
-        "selection": "captions_preferred",
+        "selection": "captions_requested",
         "caption_attempted": True,
     }
     transcript = Transcript(

@@ -37,12 +37,27 @@ An actual inference test caught faster-whisper's obsolete PyAV file-reader argum
 
 ## Not yet validated or implemented
 
-Twitch extraction is implemented through yt-dlp but was not tested against an actual Twitch recording. No general multilingual/code-switching benchmark, speaker diarization, forced alignment, sound-event recognition, live-stream capture, public API, upload UI, resume mechanism or isolated worker has been implemented. Long-waveform inference still requires substantial memory. Consult [SECURITY.md](SECURITY.md) before adapting the CLI for remote users.
+No general multilingual/code-switching benchmark, speaker diarization, forced alignment, sound-event recognition, live-stream capture, public API, upload UI, resume mechanism or isolated worker has been implemented. Bounded windows limit waveforms and feature buffers per inference call. Multi-hour accuracy and resource testing are pending. Consult [SECURITY.md](SECURITY.md) before adapting the CLI for remote users.
+
+## Twitch VOD end-to-end validation
+
+Verified on 13 December 2026 using NASA's [InSight Mars Landing Coverage highlight](https://www.twitch.tv/videos/345521611). The CLI downloaded the AAC audio-only HLS stream, ran cached Whisper `small` locally, and created TXT, JSON, SRT, and WebVTT exports. The test checked Twitch provenance, the completed download event, local model inference, nonempty timed words and temporary-file cleanup.
+
+The 178-second VOD used an MPEG-TS clock with a backward jump of 60 seconds and a matching return to the original clock. The corrected timeline recovered 178.004 seconds of audio, matching the advertised duration. The tested run recognized 35 segments and 156 words, with word timestamps from 1.04 to 176.90 seconds. The test verifies the pipeline and timestamp bounds. Word accuracy was not scored against a human reference. [FFmpeg timestamp discontinuity documentation](https://ffmpeg.org/ffmpeg.html)
+
+Repeat the opt-in test from the project folder with the model cached:
+
+```bash
+HF_HUB_OFFLINE=1 uv run --locked --extra dev pytest -q -m twitch_vod \
+  --twitch-vod "https://www.twitch.tv/videos/345521611"
+```
+
+Use another accessible Twitch VOD or highlight you may use if the sample becomes unavailable. Choose a recording with speech, at most 10 minutes long and at most 256 MiB to download, for this smoke test. The test is skipped in ordinary CI. [Twitch VOD availability](https://help.twitch.tv/s/article/video-on-demand)
 
 ## Extraction-error regression
 
 A reported failure for YouTube video `hz1_UhKSKGQ` was investigated on the same date. The video was accessible and the initial network-enabled run downloaded 179 seconds of audio, completed local inference and generated four exports. A network-restricted run reproduced a DNS failure; this observation does not establish the network conditions of the user's original command.
 
-The caption-first CLI was verified on both supplied links. The song returned 62 automatic caption cues and the studio tour returned 798 provided caption cues. Both produced four formats with the appropriate filename method. A separate `--audio-only --no-vad` CLI run on the song produced 35 local recognition segments, with download size and speed in JSON progress and no caption-probe event. [YouTube tests and measured audio results](YOUTUBE_TRANSCRIPTS.md)
+YouTube caption retrieval was previously verified on both supplied links. It is available through `--youtube-captions` in the current CLI. The song returned 62 automatic caption cues and the studio tour returned 798 provided caption cues. Both produced four formats with the appropriate filename method. A separate `--audio-only --no-vad` CLI run on the song produced 35 local recognition segments, with download size and speed in JSON progress and no caption-probe event. [YouTube tests and measured audio results](YOUTUBE_TRANSCRIPTS.md)
 
 The adapter now classifies nested typed causes and recognized upstream reports without exposing raw error text. Missing JavaScript runtimes are checked before YouTube requests; Twitch does not acquire that requirement. DNS, timeout, certificate, access/sign-in, rate-limit and format failures have separate safe messages. A generic fallback remains for unknown causes. Twenty additional regression cases cover these paths and credential non-disclosure.

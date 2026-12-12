@@ -57,3 +57,30 @@ def test_timeline_inserts_delayed_audio_and_rejects_backward_jump(tmp_path):
         with pytest.raises(TranscriptionError) as caught:
             writer.consume(frame)
         assert caught.value.message.code == "TIMELINE_BROKEN"
+
+
+@pytest.mark.parametrize(("advertised_duration", "should_match"), [(6, True), (12, False)])
+def test_twitch_hls_clock_resets_preserve_gap_and_verify_duration(
+    tmp_path, advertised_duration, should_match
+):
+    with wave.open(str(tmp_path / "twitch-hls.wav"), "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(16000)
+        writer = TimelineWriter(output, 100, 30, hls_playback_duration=advertised_duration)
+        frame = av.AudioFrame.from_ndarray(np.ones((1, 16000), dtype=np.int16), "s16", "mono")
+        frame.sample_rate = 16000
+        frame.time_base = Fraction(1, 16000)
+        for seconds in (100, 41, 42, 103, 105):
+            frame.pts = seconds * frame.sample_rate
+            writer.consume(frame)
+
+        assert writer.clock_resets == 2
+        assert writer.gap_samples == 16000
+        assert writer.statistics.samples == 6 * 16000
+        if should_match:
+            writer.validate_hls_duration()
+        else:
+            with pytest.raises(TranscriptionError) as caught:
+                writer.validate_hls_duration()
+            assert caught.value.message.code == "TIMELINE_BROKEN"

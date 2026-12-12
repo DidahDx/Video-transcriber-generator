@@ -12,7 +12,7 @@ Keep faster-whisper as the spoken-audio baseline. The measured song needs speech
 
 There is no demonstrated universal winner. Only faster-whisper has been executed in this project. The other options below are research candidates, not measured winners on the supplied videos. A library/runtime and a recognition model are different things: moving the same Whisper checkpoint between runtimes primarily changes execution characteristics, not its training coverage.
 
-YouTube-caption retrieval is also implemented, but is not another local ASR engine. Default YouTube jobs prefer those tracks; `--audio-only` opts out. See [YouTube research and selection](YOUTUBE_TRANSCRIPTS.md).
+YouTube-caption retrieval is also implemented, but is not another local ASR engine. Default YouTube jobs run local ASR. Use `--youtube-captions` to retrieve an existing track. See [YouTube research and selection](YOUTUBE_TRANSCRIPTS.md).
 
 | Use case | First choice to evaluate | Why | Main limit |
 | --- | --- | --- | --- |

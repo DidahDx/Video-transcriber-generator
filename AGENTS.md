@@ -8,10 +8,10 @@ These instructions apply to the entire repository. The user requested feature-ba
 
 - Use Codex for development. The application must run transcription and any future lyric alignment locally with offline-capable models. Keep audio and supplied lyrics on the user's device during inference.
 - Prioritize local code for media retrieval, timing, and export, then offline AI models for recognition and alignment. Online models are the lowest research priority. Keep them out of the CLI unless the user explicitly changes this scope. Do not add per-transcription fees, required billing credentials, or automatic cloud fallbacks. A first-time download of freely available model weights is allowed. Once dependencies and weights are available, local-file transcription must work with network access disabled.
-- YouTube links may retrieve existing platform captions under the current caption preference. Do not upload media for caption generation. `--audio-only` skips caption retrieval and uses the local model.
+- Use local audio inference for YouTube by default. Retrieve existing platform captions only with `--youtube-captions`. Do not upload media for caption generation.
 - Treat earlier hosted-engine research as historical comparison. Evaluate local runtimes and model licenses for new features. Keep this rule when adding a song recognizer or aligner.
 
-For YouTube, prefer retrievable original-language captions (non-ASR before automatic within the chosen language), then fall back to local audio inference. `--audio-only` is the opt-out and must skip caption probing entirely. Local files, direct media and Twitch use audio. The actual-audio benchmark path must bypass caption preference.
+For YouTube caption mode, prefer retrievable original-language captions (non-ASR before automatic within the chosen language). Report unavailable captions without switching to audio. The default mode and the compatible `--audio-only` alias both skip caption requests. Local files, direct media and Twitch use audio.
 
 Always distinguish `audio-asr`, `youtube-captions` and `youtube-auto-captions` in filenames and JSON `generation` metadata, plus TXT headers and WebVTT NOTE blocks. Keep SRT valid: method goes in its filename and detailed metadata in companion JSON when requested; never insert an unspoken subtitle as a label. Caption cues are not word alignment, audio analysis or proof of human review. Preserve missing probabilities/word times as unknown. Keep caption payload hashes separate from media hashes.
 
@@ -42,6 +42,8 @@ Never substitute downloaded captions or a supplied reference transcript for audi
 - Do not leave fake implementations, placeholder outputs or TODOs in a path presented as working.
 
 ## Git privacy
+
+Keep unfinished research notes in the Git-ignored `docs/research/` directory. Promote the relevant documentation into tracked guides when the corresponding functionality is implemented and verified. Keep tracked documentation usable from a fresh checkout.
 
 Keep imported media, caption payloads, user references, generated transcripts, and credentials local. Use the ignored `imports/` folder for arbitrary import formats and `tests/fixtures/references/` for private benchmarks. Verify ignore coverage before staging changes. Never stage local credentials or imported files, including through a forced add. Keep user-provided text out of source and public fixtures. Use synthetic fixtures for tests that must run from a fresh checkout.
 
@@ -130,6 +132,8 @@ Apply these rules when extending the CLI, and keep [CLI_GUIDE.md](CLI_GUIDE.md) 
 Sources: [Command Line Interface Guidelines](https://clig.dev/) for standard streams, scriptability, help/errors and interactivity; [Rich progress documentation](https://rich.readthedocs.io/en/stable/progress.html) for measurable/indeterminate progress and download columns; [GOV.UK error guidance](https://design-system.service.gov.uk/components/error-message/) for concise failure/recovery wording; [OWASP error handling](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet) for safe diagnostic boundaries. The exact output layout is a project choice inspired by package-manager feedback, not a claim that another CLI prescribes this implementation.
 
 ## Audio engine selection and reference cases
+
+- Evaluate African coverage first, starting with East African speech and expanding to other African countries before the largest populations outside Africa. Score language varieties, switches, names and timing independently. Route models based on tested speech characteristics or explicit language settings, without inferring a speaker’s nationality.
 
 - Follow [docs/FREE_TRANSCRIPTION_ENGINES.md](docs/FREE_TRANSCRIPTION_ENGINES.md) when considering libraries/models. Separate runtime efficiency, recognition accuracy, alignment and diarization; they are different capabilities.
 - Keep faster-whisper as the measured speech baseline. Qwen3-ASR is a singing-capable candidate; WhisperX/Qwen alignment, whisper.cpp on Apple hardware, Parakeet for supported-language throughput and sherpa-onnx for streaming are candidates for specific needs. These are researched recommendations, not proof of superiority or implemented adapters.

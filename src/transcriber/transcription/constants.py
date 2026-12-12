@@ -17,6 +17,15 @@ SEGMENT_ENVELOPE_WARNING = (
 )
 SILENT_AUDIO_WARNING = "Selected audio is digitally silent; no speech was transcribed."
 NO_SPEECH_WARNING = "No speech detected. Check the selected audio track and language."
+VAD_REMOVED_ALL_WARNING = (
+    "The speech filter retained no audio. For singing or speech over music, retry with --no-vad."
+)
 UNCERTAIN_TIMING_WARNING = "Some words have missing or zero-duration timing; review the audio."
 LOW_LEVEL_WARNING = "Selected audio has a very low average level; review quiet speech."
 INFERENCE_AUDIO_BLOCK_SECONDS = 60
+DEFAULT_WINDOW_SECONDS = 120
+MIN_WINDOW_SECONDS = 10
+WINDOW_CONTEXT_SECONDS = 2
+WINDOW_CUT_SEARCH_SECONDS = 2
+WINDOW_CUT_PROBE_SECONDS = 0.1
+SEAM_WORD_OVERLAP_FRACTION = 0.5

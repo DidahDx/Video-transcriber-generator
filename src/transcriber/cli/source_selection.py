@@ -1,17 +1,13 @@
 from transcriber.captions.errors import CaptionUnavailable
 from transcriber.captions.service import is_youtube_link, youtube_caption_transcript
+from transcriber.diagnostics.messages import YOUTUBE_CAPTIONS_SOURCE, YOUTUBE_CAPTIONS_UNAVAILABLE
+from transcriber.errors import TranscriptionError
 
 
-def preferred_youtube_transcript(args, workdir, limits, feedback):
-    if args.audio_only or args.direct_url or not is_youtube_link(args.source):
-        return None, None
+def retrieve_requested_youtube_captions(args, workdir, limits, feedback):
+    if not is_youtube_link(args.source):
+        raise TranscriptionError(YOUTUBE_CAPTIONS_SOURCE)
     try:
-        transcript = youtube_caption_transcript(
-            args.source, workdir, limits, args.language, feedback
-        )
-        return transcript, None
+        return youtube_caption_transcript(args.source, workdir, limits, args.language, feedback)
     except CaptionUnavailable as error:
-        feedback.update(
-            "caption_fallback", "YouTube captions unavailable for retrieval; using audio ASR…"
-        )
-        return None, error.code
+        raise TranscriptionError(YOUTUBE_CAPTIONS_UNAVAILABLE) from error

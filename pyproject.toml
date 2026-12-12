@@ -33,6 +33,7 @@ addopts = "--import-mode=importlib"
 markers = [
   "integration: exercises real local media decoding",
   "live_audio: opt-in network/model inference and user-reference quality checks",
+  "twitch_vod: opt-in Twitch VOD download, local inference, and export smoke test",
 ]
 
 [tool.ruff]

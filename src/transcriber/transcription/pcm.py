@@ -1,4 +1,6 @@
 import wave
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -15,8 +17,8 @@ from transcriber.errors import TranscriptionError
 from transcriber.transcription.constants import INFERENCE_AUDIO_BLOCK_SECONDS
 
 
-def load_prepared_samples(path: Path) -> np.ndarray:
-    """Read our canonical PCM in blocks, bypassing provider-specific media decoding."""
+@contextmanager
+def open_prepared_audio(path: Path) -> Iterator[wave.Wave_read]:
     with wave.open(str(path), "rb") as audio:
         if (audio.getnchannels(), audio.getsampwidth(), audio.getframerate()) != (
             PCM_CHANNELS,
@@ -24,13 +26,21 @@ def load_prepared_samples(path: Path) -> np.ndarray:
             SAMPLE_RATE,
         ):
             raise TranscriptionError(DECODE_FAILED)
-        samples = np.empty(audio.getnframes(), dtype=np.float32)
-        position = 0
-        while block := audio.readframes(SAMPLE_RATE * INFERENCE_AUDIO_BLOCK_SECONDS):
-            values = np.frombuffer(block, dtype=PCM_DTYPE)
-            end = position + len(values)
-            np.divide(values, PCM_SCALE, out=samples[position:end], dtype=samples.dtype)
-            position = end
-        if position != len(samples):
+        yield audio
+
+
+def read_prepared_samples(audio: wave.Wave_read, start: int, end: int) -> np.ndarray:
+    """Read only the requested PCM samples into the engine's float32 waveform."""
+    audio.setpos(start)
+    samples = np.empty(end - start, dtype=np.float32)
+    position = 0
+    while position < len(samples):
+        remaining = len(samples) - position
+        block = audio.readframes(min(remaining, SAMPLE_RATE * INFERENCE_AUDIO_BLOCK_SECONDS))
+        if not block or len(block) % PCM_SAMPLE_WIDTH:
             raise TranscriptionError(DECODE_FAILED)
+        values = np.frombuffer(block, dtype=PCM_DTYPE)
+        next_position = position + len(values)
+        np.divide(values, PCM_SCALE, out=samples[position:next_position], dtype=samples.dtype)
+        position = next_position
     return samples

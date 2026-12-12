@@ -28,6 +28,23 @@ def test_credential_error_redacts_secret_even_in_json(capsys):
     assert "private-token" not in captured.err
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        r"https\://www\.youtube.com/watch\\?v\\=test-video",
+        r"https://www.youtube.com/watch\?v\=test-video",
+    ],
+)
+def test_escaped_http_urls_get_copy_instructions(value, capsys):
+    code = main([value, "--audio-only", "--quiet", "--error-format", "json"])
+    captured = capsys.readouterr()
+    error = json.loads(captured.err)
+    assert code == 2
+    assert error["code"] == "URL_ESCAPED"
+    assert "address bar" in error["action"]
+    assert value not in captured.err
+
+
 def test_silent_file_cli_exports_and_emits_parseable_progress(tmp_path, capsys):
     source = tmp_path / "silent.wav"
     with wave.open(str(source), "wb") as output:

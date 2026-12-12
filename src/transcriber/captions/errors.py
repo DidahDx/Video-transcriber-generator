@@ -1,5 +1,5 @@
 class CaptionUnavailable(Exception):
-    """A fixed safe fallback reason, with no upstream tokens or raw response body."""
+    """A fixed safe caption failure reason without upstream tokens or raw response bodies."""
 
     def __init__(self, code: str):
         self.code = code

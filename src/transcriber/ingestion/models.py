@@ -14,6 +14,7 @@ class Source:
     title: str | None = None
     provider: str = "local"
     source_id: str | None = None
+    hls_playback_duration: float | None = None
 
     def metadata(self) -> dict:
         digest = hashlib.sha256()
