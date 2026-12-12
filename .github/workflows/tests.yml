@@ -1,6 +1,14 @@
 name: Tests
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Measure transcription time and peak memory on the public speech sample
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,8 +18,6 @@ jobs:
     name: Pytest (Python 3.12)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      HF_HUB_OFFLINE: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,5 +31,39 @@ jobs:
           require-checksums: true
           enable-cache: true
 
-      - name: Run tests
-        run: uv run --locked --python 3.12 --extra dev pytest -q -ra
+      - name: Install locked dependencies
+        run: uv sync --locked --python 3.12 --extra dev
+
+      - name: Check Python lint and formatting
+        run: |
+          .venv/bin/ruff check start.py conftest.py src tests
+          .venv/bin/ruff format --check start.py conftest.py src tests
+
+      - name: Run tests with strict resource warnings
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: >-
+          .venv/bin/python -X dev -m pytest -q -ra --strict-config --strict-markers
+          -W error::ResourceWarning -W error::pytest.PytestUnraisableExceptionWarning
+
+      - name: Measure offline transcription
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.benchmark }}
+        env:
+          BENCHMARK_DIR: ${{ runner.temp }}/transcriber-benchmark
+          SAMPLE_URL: https://raw.githubusercontent.com/ggml-org/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav
+          SAMPLE_SHA256: 59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e
+        run: |
+          mkdir -p "$BENCHMARK_DIR"
+          sample="$BENCHMARK_DIR/sample.wav"
+          curl --fail --silent --show-error --location --max-time 60 "$SAMPLE_URL" -o "$sample"
+          printf '%s  %s\n' "$SAMPLE_SHA256" "$sample" | sha256sum --check
+          args=("$sample" --language en --model small --device cpu --compute-type int8
+                --cpu-threads 4 --formats json --output-dir "$BENCHMARK_DIR/transcripts")
+          .venv/bin/transcribe "${args[@]}" --progress plain
+          HF_HUB_OFFLINE=1 /usr/bin/time -v -o "$BENCHMARK_DIR/metrics.txt" \
+            .venv/bin/transcribe "${args[@]}" --progress plain
+          {
+            printf '## Cached-model transcription benchmark\n\n```text\n'
+            cat "$BENCHMARK_DIR/metrics.txt"
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
