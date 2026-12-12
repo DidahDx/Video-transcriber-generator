@@ -1,0 +1,189 @@
+# Use the transcription CLI
+
+## Start with the launcher
+
+With Python 3 and [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run this from the project folder.
+
+```bash
+python3 start.py "recording.mp3"
+```
+
+The launcher installs the locked dependencies and uses Python 3.12. It accepts the same inputs and options as `transcribe`. Run `python3 start.py --help` to list them without setting up the environment. The examples below use the activated shell from [manual setup](#manual-setup).
+
+## Generate a transcript
+
+Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. After downloading the model, local files can be transcribed offline. Set `HF_HUB_OFFLINE=1` to use cached model files without contacting Hugging Face.
+
+Local audio:
+
+```bash
+transcribe "/path/to/recording.mp3"
+```
+
+Local video:
+
+```bash
+transcribe "/path/to/video.mp4"
+```
+
+Local file URL (encode spaces as `%20`):
+
+```bash
+transcribe "file:///path/to/my%20recording.wav"
+```
+
+YouTube — the supplied test video:
+
+```bash
+transcribe "https://www.youtube.com/watch?v=M403FJRHH34" --language en
+```
+
+YouTube now prefers existing provider captions and falls back to audio. To opt out and always run local audio recognition:
+
+```bash
+transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --audio-only
+```
+
+For singing, use `--audio-only --no-vad`; speech filtering can remove vocals. This improves coverage on the supplied song but does not guarantee lyric accuracy. See [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md).
+
+Twitch completed recording:
+
+```bash
+transcribe "https://www.twitch.tv/videos/VIDEO_ID"
+```
+
+Direct online audio/video file:
+
+```bash
+transcribe "https://example.com/recording.mp3"
+```
+
+Replace example paths, hosts and `VIDEO_ID` with your media. Keep paths and URLs in quotes. No API key is needed. The model runs locally; first use downloads its weights to `.cache/models/`.
+
+## Find the output
+
+The CLI prints the generated paths. By default, files go into `transcripts/`:
+
+| File | Contents |
+| --- | --- |
+| `NAME.txt` | Readable transcript with segment start/end timestamps |
+| `NAME.json` | Word and segment timings, language, engine details and warnings |
+| `NAME.srt` | Subtitles for editors/players |
+| `NAME.vtt` | WebVTT subtitles |
+
+`NAME` includes `transcript_`, the UTC run timestamp, source type, source ID/local filename, generation method, and a short unique run token. All four formats share it. Example: `transcript_20261212T140506Z_youtube_M403FJRHH34_audio-asr_r0123456789ab.json`. Methods are `youtube-captions`, `youtube-auto-captions` and `audio-asr`. See [filename and retrieval rules](docs/OUTPUT_NAMING.md).
+
+Transcript timestamps keep the original media timeline, including silence. Caption runs preserve provider cue timing without fabricating word timestamps. Audio-ASR word times are estimates; separate forced alignment and speaker labels are not implemented yet. JSON records provenance, TXT shows a generation header, VTT includes a NOTE, and SRT identifies the method in its filename. Generated output folders and transcript files are Git-ignored.
+
+## Useful options
+
+```bash
+# Choose output directory and an optional filename label
+transcribe "recording.mp4" --output-dir results --name interview
+
+# Choose language and model; omit --language for automatic detection
+transcribe "recording.wav" --language en --model small --compute-type int8
+
+# Generate only text and subtitles
+transcribe "recording.wav" --formats txt,srt
+
+# Each rerun gets a new timestamp/run token and keeps earlier results
+transcribe "recording.wav" --name interview
+
+# Choose the second audio track (indexes start at 0)
+transcribe "video.mkv" --audio-stream 1
+```
+
+The default model is `small` on CPU. Try `tiny` for a faster check or `large-v3` for a larger model that requires more memory/time. Accuracy depends on the recording.
+
+## Progress and stopping
+
+The CLI shows stages, elapsed time and measurable progress. Interactive terminals get a live display; redirected output gets plain lines. Unknown work, such as model loading, does not get a guessed percentage.
+
+Media downloads also show downloaded/total size and measured transfer speed, for example:
+
+```text
+Downloading platform audio… 45% | 12.0 MiB / 26.5 MiB | 3.2 MiB/s
+Downloaded platform audio 100% | 26.5 MiB / 26.5 MiB | 6.7 MiB/s
+```
+
+Estimated totals have a `~` prefix. Unknown totals show the amount downloaded. The final transfer size stays visible after the terminal moves to the next stage. JSON records `completed`, `total`, `unit: "bytes"`, `rate_per_second`, and `total_is_estimate`, with a `downloaded` event at completion. Transfer speed and estimated time remaining appear when measurements are available.
+
+```bash
+transcribe "recording.mp4" --progress plain
+transcribe "recording.mp4" --quiet
+transcribe "recording.mp4" --progress json --error-format json
+```
+
+Progress/errors go to stderr; stdout contains output paths. JSON progress is one event per line. Application failures support JSON errors; argument-parsing errors remain plain text.
+
+Press **Ctrl+C** to cancel. Temporary media is removed; existing outputs stay in place. This version does not resume interrupted inference.
+
+## Common fixes
+
+| Error | What to do |
+| --- | --- |
+| `FILE_NOT_FOUND` | Check the path and quote spaces. |
+| `DNS_FAILED` | Check internet/DNS access. If running in an agent sandbox, allow network access and retry. |
+| `JAVASCRIPT_UNAVAILABLE` | Install supported Node.js/Deno on PATH and run `uv sync --locked`. |
+| `LOGIN_REQUIRED` / `ACCESS_DENIED` | Check access in a browser or provide an authorized local copy. |
+| `RATE_LIMITED` / `NETWORK_TIMEOUT` | Check connectivity and wait before retrying. |
+| `EXTRACTION_FAILED` | An unclassified extraction failure occurred; check connection/video access and report the code if it persists. |
+| `MODEL_FAILED` | Check the model name and download connection; try `--model tiny --device cpu --compute-type int8`. |
+| `OUTPUT_EXISTS` | Retry for a new run token, or choose another directory. `--overwrite` explicitly permits replacing a colliding output. |
+| `NO_AUDIO` / `TRACK_MISSING` | Choose media with sound or another audio-track index. |
+| `NETWORK_BLOCKED` | Use a public URL; for your own trusted local server, add `--allow-private-network`. |
+| No speech detected | Check the audio track and try specifying `--language`. |
+
+For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Long recordings can still require substantial RAM. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
+
+Completed YouTube/Twitch recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
+
+## Manual setup
+
+For the direct `transcribe` commands, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these from the project folder. The activation command is for macOS and Linux.
+
+```bash
+uv sync --locked --python 3.12
+source .venv/bin/activate
+transcribe --version
+transcribe "/path/to/recording.mp3"
+```
+
+You can also run `uv run --locked transcribe "/path/to/recording.mp3"` without activating the environment.
+
+### Try the public sample
+
+```bash
+mkdir -p imports
+curl -fsSL https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav -o imports/sample.wav
+uv run --locked transcribe imports/sample.wav --language en
+```
+
+The first audio run downloads the default Whisper `small` weights into `.cache/models/`. The environment, model cache, and generated outputs are created as needed. Git ignores these folders, imported media, credentials, and private reference fixtures.
+
+### Run offline after the first transcription
+
+Use the same model from the same directory. Set both variables on macOS or Linux to use the cached environment and model weights.
+
+```bash
+UV_OFFLINE=1 HF_HUB_OFFLINE=1 uv run --locked transcribe imports/sample.wav --language en
+```
+
+Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH; keep one installed for audio fallback. Local files, direct media URLs and Twitch do not require YouTube's JavaScript runtime.
+
+PyAV wheels include FFmpeg libraries for decoding. Some platform extraction formats may additionally need a system FFmpeg executable; a playable local copy is the fallback.
+
+## Run checks
+
+With the environment activated, install the dev dependencies and run the checks:
+
+```bash
+ruff check src tests
+ruff format --check src tests
+pytest -q
+```
+
+The HTTP integration test opens a loopback server. In restricted environments, use `pytest -q -m "not integration"`, then run `pytest -q -m integration` with socket permission. Generated-media tests do not replace actual speech-inference validation.
+
+Both supplied music/speech samples now have opt-in actual audio tests and reference-quality gates. See [reference-test commands](docs/REFERENCE_AUDIO_TESTS.md) and [free-engine recommendations](docs/FREE_TRANSCRIPTION_ENGINES.md).

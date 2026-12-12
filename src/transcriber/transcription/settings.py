@@ -1,0 +1,22 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+from transcriber.transcription.constants import (
+    DEFAULT_COMPUTE_TYPE,
+    DEFAULT_CPU_THREADS,
+    DEFAULT_DEVICE,
+    DEFAULT_MODEL,
+    DEFAULT_MODEL_CACHE,
+)
+
+
+@dataclass(frozen=True)
+class RecognitionSettings:
+    model: str = DEFAULT_MODEL
+    model_dir: Path = DEFAULT_MODEL_CACHE
+    language: str | None = None
+    device: str = DEFAULT_DEVICE
+    compute_type: str = DEFAULT_COMPUTE_TYPE
+    cpu_threads: int = DEFAULT_CPU_THREADS
+    vad: bool = True
+    initial_prompt: str | None = None

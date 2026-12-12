@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+from transcriber.cli.bootstrap import prepare_runtime
+from transcriber.cli.parser import parse_arguments
+from transcriber.diagnostics.messages import (
+    DEPENDENCY_MISSING,
+    EXIT_CANCELLED,
+    IO_FAILED,
+    UNEXPECTED_FAILURE,
+)
+from transcriber.errors import TranscriptionError
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_arguments(argv)
+    from transcriber.cli.presentation import show_error, show_result
+    from transcriber.feedback.reporter import ProgressReporter
+
+    try:
+        with ProgressReporter("none" if args.quiet else args.progress) as reporter:
+            reporter.update("starting", "Starting transcription. Press Ctrl+C to cancel.")
+            run_job = prepare_runtime()
+            result = run_job(args, reporter)
+        show_result(result, reporter)
+        return 0
+    except KeyboardInterrupt:
+        import sys
+
+        print(
+            "Cancelled. Temporary media removed. Any existing output files were left in place.",
+            file=sys.stderr,
+        )
+        return EXIT_CANCELLED
+    except ImportError:
+        return show_error(DEPENDENCY_MISSING, args.error_format)
+    except TranscriptionError as exc:
+        return show_error(exc.message, args.error_format)
+    except OSError:
+        return show_error(IO_FAILED, args.error_format)
+    except Exception:
+        return show_error(UNEXPECTED_FAILURE, args.error_format)

@@ -1,0 +1,166 @@
+from dataclasses import dataclass
+
+EXIT_FAILURE = 1
+EXIT_USAGE = 2
+EXIT_CANCELLED = 130
+
+
+@dataclass(frozen=True)
+class ErrorMessage:
+    code: str
+    summary: str
+    action: str
+    exit_code: int = EXIT_FAILURE
+
+
+FILE_NOT_FOUND = ErrorMessage(
+    "FILE_NOT_FOUND",
+    "The media file could not be found.",
+    "Check the file path and quote paths that contain spaces.",
+    EXIT_USAGE,
+)
+SOURCE_UNSUPPORTED = ErrorMessage(
+    "SOURCE_UNSUPPORTED",
+    "This source is not supported.",
+    "Use a local file, file:// URL, YouTube/Twitch link or direct media URL.",
+    EXIT_USAGE,
+)
+URL_INVALID = ErrorMessage(
+    "URL_INVALID",
+    "The media URL could not be read.",
+    "Use an HTTP(S) URL with a hostname and no embedded username/password.",
+    EXIT_USAGE,
+)
+NETWORK_BLOCKED = ErrorMessage(
+    "NETWORK_BLOCKED",
+    "The URL points to a non-public network address.",
+    "Use a public URL, or --allow-private-network for a trusted local server.",
+)
+NETWORK_FAILED = ErrorMessage(
+    "NETWORK_FAILED",
+    "The media could not be downloaded.",
+    "Check your connection and URL access, then try again.",
+)
+URL_NOT_MEDIA = ErrorMessage(
+    "URL_NOT_MEDIA",
+    "The URL returned a web page instead of media.",
+    "Use a YouTube/Twitch watch link or a direct audio/video file URL.",
+)
+ACCESS_DENIED = ErrorMessage(
+    "ACCESS_DENIED",
+    "The media server did not allow this download.",
+    "Check that the media is accessible, or provide an authorized local copy.",
+)
+MEDIA_UNAVAILABLE = ErrorMessage(
+    "MEDIA_UNAVAILABLE",
+    "The online media could not be found.",
+    "Check the link; deleted or expired media needs a local copy.",
+)
+RATE_LIMITED = ErrorMessage(
+    "RATE_LIMITED",
+    "The media server is limiting requests.",
+    "Wait before retrying, or use a local copy.",
+)
+REDIRECT_FAILED = ErrorMessage(
+    "REDIRECT_FAILED",
+    "The media URL could not be followed safely.",
+    "Use the final HTTP(S) media URL and try again.",
+)
+SIZE_LIMIT = ErrorMessage(
+    "SIZE_LIMIT",
+    "The input exceeds the configured file-size limit.",
+    "Use a smaller file or increase --max-download-mb if storage permits.",
+)
+DURATION_LIMIT = ErrorMessage(
+    "DURATION_LIMIT",
+    "The media exceeds the configured duration limit.",
+    "Use a shorter recording or increase --max-duration if resources permit.",
+)
+LIVE_UNSUPPORTED = ErrorMessage(
+    "LIVE_UNSUPPORTED",
+    "This stream is live or still being processed.",
+    "Try again after the stream is available as a completed recording.",
+)
+PLAYLIST_UNSUPPORTED = ErrorMessage(
+    "PLAYLIST_UNSUPPORTED",
+    "A playlist cannot be transcribed in one job.",
+    "Provide the link to one completed video.",
+    EXIT_USAGE,
+)
+EXTRACTION_FAILED = ErrorMessage(
+    "EXTRACTION_FAILED",
+    "The platform audio could not be retrieved.",
+    "Check video access and the connection, then retry. If it persists, report this code "
+    "and the source URL without credentials, or provide an authorized local copy.",
+)
+DECODE_FAILED = ErrorMessage(
+    "DECODE_FAILED",
+    "The file could not be read as audio or video.",
+    "Check that it plays correctly, or convert it to WAV, MP3 or MP4.",
+)
+NO_AUDIO = ErrorMessage(
+    "NO_AUDIO", "This media has no audio track.", "Choose a recording that includes sound."
+)
+TRACK_MISSING = ErrorMessage(
+    "TRACK_MISSING",
+    "The selected audio track does not exist.",
+    "Use --audio-stream 0 for the first audio track, or another available index.",
+    EXIT_USAGE,
+)
+EMPTY_AUDIO = ErrorMessage(
+    "EMPTY_AUDIO",
+    "The selected track contains no readable audio samples.",
+    "Choose another audio track or a playable recording.",
+)
+TIMELINE_BROKEN = ErrorMessage(
+    "TIMELINE_BROKEN",
+    "The audio timeline jumps backwards.",
+    "Remux or re-export the recording before transcribing it.",
+)
+MODEL_FAILED = ErrorMessage(
+    "MODEL_FAILED",
+    "The speech model could not be loaded.",
+    "Check the model name and first-download connection. For CPU, use "
+    "--device cpu --compute-type int8; try --model tiny if memory is limited.",
+)
+INFERENCE_FAILED = ErrorMessage(
+    "INFERENCE_FAILED",
+    "Audio transcription could not be completed.",
+    "Check language/device settings and available memory; try a smaller model.",
+)
+TIMESTAMP_INVALID = ErrorMessage(
+    "TIMESTAMP_INVALID",
+    "The engine returned inconsistent timestamps.",
+    "Retry with another model. No completed transcript was exported.",
+)
+OUTPUT_NAME_INVALID = ErrorMessage(
+    "OUTPUT_NAME_INVALID",
+    "The output name has no usable characters.",
+    "Set --name to a short name containing letters or numbers.",
+    EXIT_USAGE,
+)
+OUTPUT_EXISTS = ErrorMessage(
+    "OUTPUT_EXISTS",
+    "A transcript output already exists.",
+    "Use another --name or --output-dir, or --overwrite to replace it.",
+)
+OUTPUT_CONFLICT = ErrorMessage(
+    "OUTPUT_CONFLICT",
+    "An output path conflicts with source media or a symlink.",
+    "Choose a different --name or --output-dir.",
+)
+IO_FAILED = ErrorMessage(
+    "IO_FAILED",
+    "A required file could not be read or written.",
+    "Check directory permissions, available storage and file access.",
+)
+DEPENDENCY_MISSING = ErrorMessage(
+    "DEPENDENCY_MISSING",
+    "A required Python package is missing.",
+    "Activate the project environment and run uv sync --extra dev.",
+)
+UNEXPECTED_FAILURE = ErrorMessage(
+    "UNEXPECTED_FAILURE",
+    "Transcription stopped unexpectedly.",
+    "Retry once. If it persists, report this error code and the stage shown.",
+)

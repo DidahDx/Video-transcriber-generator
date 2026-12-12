@@ -1,0 +1,138 @@
+# Project instructions
+
+These instructions apply to the entire repository. The user requested feature-based organization, single-purpose functions, short files, named constants/configuration instead of hard-coded policy, current stable dependencies, and researched OWASP guidance. Continue the working CLI implementation and real-audio validation; do not stop at documentation.
+
+## Product scope
+
+### Local inference and user costs
+
+- Use Codex for development. The application must run transcription and any future lyric alignment locally with offline-capable models. Keep audio and supplied lyrics on the user's device during inference.
+- Prioritize local code for media retrieval, timing, and export, then offline AI models for recognition and alignment. Online models are the lowest research priority. Keep them out of the CLI unless the user explicitly changes this scope. Do not add per-transcription fees, required billing credentials, or automatic cloud fallbacks. A first-time download of freely available model weights is allowed. Once dependencies and weights are available, local-file transcription must work with network access disabled.
+- YouTube links may retrieve existing platform captions under the current caption preference. Do not upload media for caption generation. `--audio-only` skips caption retrieval and uses the local model.
+- Treat earlier hosted-engine research as historical comparison. Evaluate local runtimes and model licenses for new features. Keep this rule when adding a song recognizer or aligner.
+
+For YouTube, prefer retrievable original-language captions (non-ASR before automatic within the chosen language), then fall back to local audio inference. `--audio-only` is the opt-out and must skip caption probing entirely. Local files, direct media and Twitch use audio. The actual-audio benchmark path must bypass caption preference.
+
+Always distinguish `audio-asr`, `youtube-captions` and `youtube-auto-captions` in filenames and JSON `generation` metadata, plus TXT headers and WebVTT NOTE blocks. Keep SRT valid: method goes in its filename and detailed metadata in companion JSON when requested; never insert an unspoken subtitle as a label. Caption cues are not word alignment, audio analysis or proof of human review. Preserve missing probabilities/word times as unknown. Keep caption payload hashes separate from media hashes.
+
+Follow [docs/YOUTUBE_TRANSCRIPTS.md](docs/YOUTUBE_TRANSCRIPTS.md) for measured failures and YouTube research. Speech filtering retained only 23/179 seconds of the song; `--audio-only --no-vad` recovered coverage, with remaining wording errors. Default audio settings are not a universal music configuration. In comparison tests, grade each case's documented recommended VAD profile, or the user's explicitly selected profile, without weakening thresholds. Keep the inadequate filtering-on music baseline visible in reports.
+
+Google's [10 December 2026 announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/) describes Gemini Transcribe 1 on YouTube. Do not infer the model revision behind a particular existing track; leave it unknown unless supplied. [YouTube Help](https://support.google.com/youtube/answer/6373554) describes caption limitations and expressive audio labels. The [official caption API](https://developers.google.com/youtube/data/guides/implementation/captions?hl=en) requires edit-authorized OAuth for downloads; public yt-dlp retrieval has a different availability boundary.
+
+Implement actual audio transcription from local audio/video paths, local `file://` URLs, YouTube/Twitch links, and direct HTTP(S) media URLs. The first version is a CLI. Preserve timestamps on the original media timeline and export TXT, JSON, SRT and WebVTT. Do not add a UI unless requested.
+
+Never substitute downloaded captions or a supplied reference transcript for audio inference while claiming to have transcribed audio. The user supplied YouTube video `M403FJRHH34` as an end-to-end test and pasted a reference transcript. Report ingestion and recognition results separately; a blocked link is not a successful transcription test.
+
+## Code organization and design
+
+- Use the installed `src/transcriber/` package layout. Keep production code in feature packages: `ingestion`, `audio`, `transcription`, `transcripts`, `exporting`, and `cli`.
+- Put tests under matching feature folders in `tests/`. Keep developer documentation under `docs/`. A feature's `constants.py` owns its policy values; typed settings own user-overridable configuration.
+- Keep CLI argument parsing and presentation separate from orchestration. The pipeline should read as source resolution → audio preparation → inference → validation → export.
+- Give each function one responsibility. Separate validation, network access, media decoding, inference, rendering and filesystem publication. Prefer explicit data inputs/results and dependency injection at external boundaries.
+- Aim for functions under 40 logical lines and modules under 180 lines. These are this project's review thresholds, not Python standards. Refactor when a function or file collects unrelated responsibilities. Do not fragment cohesive logic into meaningless one-line wrappers solely to hit a count.
+- Use descriptive filenames and absolute package imports so an error/import points to the owning feature. Avoid catch-all `utils.py`, monolithic service files, wildcard imports and unnecessary inheritance.
+- Use dataclasses/type annotations for settings and domain records. Keep third-party objects at adapter boundaries. Avoid speculative frameworks, generic repositories or plugins before a second real use case exists.
+- Keep docstrings for non-obvious behavior, especially timeline mapping and security boundaries. Comments should explain why.
+
+## Constants and configuration
+
+- Do not embed changeable defaults, thresholds, limits, retry counts, timeouts, supported hosts/formats, model choices or output/cache paths in processing functions. Define named constants in the feature that owns them and expose meaningful settings through the CLI.
+- Never hard-code credentials, user paths, a user's sample URL, invented transcript data or environment-specific executable paths in production code. Test fixture values belong in tests/fixtures or test constants.
+- Keep constants in uppercase and use typed settings for runtime overrides. Do not create a global dumping ground for unrelated values. Protocol syntax and explanatory error text may remain beside the implementation; they are not application configuration.
+- Do not leave fake implementations, placeholder outputs or TODOs in a path presented as working.
+
+## Git privacy
+
+Keep imported media, caption payloads, user references, generated transcripts, and credentials local. Use the ignored `imports/` folder for arbitrary import formats and `tests/fixtures/references/` for private benchmarks. Verify ignore coverage before staging changes. Never stage local credentials or imported files, including through a forced add. Keep user-provided text out of source and public fixtures. Use synthetic fixtures for tests that must run from a fresh checkout.
+
+## Security: applicable OWASP guidance
+
+Treat URLs, media bytes, container metadata and model output as untrusted. This is a local CLI, not a hardened public upload service. Do not claim OWASP certification or full server-side SSRF protection without implementation and tests.
+
+### Files and media
+
+- Probe/decode media; extension and MIME checks alone do not establish safety. Reject missing audio, corrupt media, unsupported codecs and invalid track selections with actionable errors.
+- Enforce configurable input-byte and decoded-duration limits. Stream downloads/decoding rather than buffering arbitrary inputs. Bound retries, network waits and inference resources; document limits that remain unenforced.
+- Use generated temporary paths, context-managed cleanup and output names confined to the selected output directory. Treat metadata filenames as display data. Never execute media or archive contents.
+- Do not overwrite source media or existing outputs without explicit flags. Publish completed exports atomically where supported, reject unsafe paths and avoid following output symlinks into arbitrary targets.
+- Run native decoders with the least necessary privileges. Before exposing a server, add process/container isolation, filesystem/network restrictions and OS resource limits; local validation alone does not sandbox a native decoder.
+
+### URLs and network access
+
+- Accept only deliberately supported schemes. Match platform hosts exactly; substring/suffix checks must not authorize lookalike domains.
+- Validate redirect destinations as well as initial URLs, limit redirects and retain TLS certificate verification. Reject embedded URL credentials. Never log or export query tokens, cookies, authorization headers or signed media URLs.
+- For direct remote downloads, block private/loopback/link-local/special-purpose destinations by default. Any local-network opt-in must be explicit and documented for trusted CLI use.
+- DNS preflight alone does not defeat rebinding. A server implementation must connect only to validated IP addresses while preserving TLS hostname verification and validate every redirect, retry and alternate address. Extractor-managed requests also require enforced egress controls before server deployment.
+- Do not add access-control bypasses, automatically read browser cookies or expose credentials to a downloader.
+
+### Commands, secrets and errors
+
+- Prefer Python/library APIs over shell commands. If subprocesses are necessary, pass an argument list with `shell=False`, validate arguments and use `--` where supported. Never interpolate user input into a shell command.
+- Do not enable arbitrary remote model code (`trust_remote_code`) for inference. Keep secrets outside source control; use environment-based configuration if a hosted provider is later added.
+- Return useful error messages without full credential-bearing URLs or stack dumps. Treat transcript text as data and escape it for any future HTML interface.
+
+### Dependencies
+
+- Verify the latest stable versions from the official registry or upstream release metadata at implementation/update time. Do not rely on remembered versions. Avoid prereleases unless the user explicitly requests one.
+- Use current stable dependencies supported by the engine and Python runtime. If compatibility forces an older version, identify the constraint and document it; do not silently pin an obsolete package.
+- Commit a reproducible lockfile. Upgrade deliberately with a vulnerability scan and relevant tests, including decoding/inference when native runtime packages change. Do not update silently on every transcription run.
+- Keep model identity/revision and inference configuration in result metadata where available. Models and media decoders are supply-chain inputs too.
+
+## Timestamp and transcript integrity
+
+- Preserve gaps, container/audio offsets and original-file time. Never concatenate speech intervals and forget their offset map.
+- Recognition accuracy, alignment precision and speaker attribution are different properties. Label the actual timing method and avoid claiming forced alignment when using Whisper's native word timings.
+- Coarse provider segment bounds may differ from the provider's word bounds. Preserve `provider_start`/`provider_end` and derive a containing segment envelope without changing word timestamps; do not mistake this for an acoustic alignment pass. Continue rejecting non-finite, negative, out-of-duration or out-of-order word timings.
+- Validate finite, nonnegative, ordered boundaries against duration. Missing/uncertain timing must remain visible; never invent exact timestamps to fill missing data.
+- Silence and unavailable audio are not speech. Keep partial results labeled; do not export an interrupted transcription as complete.
+- Word timestamps remain numeric seconds in JSON. Round only for display/subtitle serialization. Subtitle grouping must not drop recognized words.
+- Follow [docs/OUTPUT_NAMING.md](docs/OUTPUT_NAMING.md): generated transcript filenames include a UTC run timestamp, source provider/ID and run token; formats share one stem. Optional labels must not remove provenance. Preserve full identity/hash/run metadata in JSON and keep generated outputs Git-ignored, including custom directories inside this repository.
+
+## Verification and communication
+
+- Follow [docs/CLI_FEEDBACK.md](docs/CLI_FEEDBACK.md) for errors/progress. Expected failures explain what happened and how to recover. Keep stable error codes, plain language and safe details; do not expose raw exceptions or credentials. Argument errors and operational errors have distinct exit status.
+- Show immediate, truthful stage feedback. Use measurable progress only when the amount is known, support plain/JSON/quiet modes, keep diagnostics on stderr and output paths on stdout. Do not invent whole-job percentages or guaranteed ETAs. Preserve non-interactive script behavior and Ctrl+C cleanup.
+
+- Run formatter/linter and meaningful tests for URL validation, limits, media decode, timeline preservation, export correctness and no-clobber behavior. Unit mocks do not replace an actual inference smoke test.
+- Test a real local audio file, a video file and the user-supplied online sample where accessible. Document blocked access honestly. Never present copied reference text as a generated result.
+- Update README commands, architecture/security notes and known limitations to match implemented behavior. Mark future functionality explicitly.
+- Provide concise progress updates and state what changed, how it was verified, and remaining material limitations.
+
+## CLI building rules backed by research
+
+Apply these rules when extending the CLI, and keep [CLI_GUIDE.md](CLI_GUIDE.md) synchronized with actual flags/defaults:
+
+- Keep `--help` and `--version` fast and free of network/model operations. Use conventional positional input, named options and `--` for paths beginning with a dash. Keep argument parsing in its own module.
+- Reserve stdout for result paths/data. Send progress, warnings and errors to stderr. Preserve meaningful exit codes and safe JSON errors/events for scripts; do not rely on color to convey meaning.
+- Select live progress only for terminals. Redirected output must remain readable without control codes. `--quiet` suppresses routine status, not failures or important warnings.
+- Downloads show bytes received, total when known, transfer speed when measured and estimated remaining time only when meaningful. Mark estimated totals; unknown totals must not get invented sizes or percentages. Finish with the actual downloaded amount even when a transfer is too fast for periodic updates.
+- Use clear binary units (KiB/MiB/GiB and KiB/s/MiB/s), and numerical bytes/bytes-per-second in JSON. Keep transfer, decoding and transcription stages separate. Do not label stale or unavailable byte telemetry as a measured model-download speed.
+- Make errors say what failed and provide an appropriate next action. Distinguish dependency, DNS/network, access, media, inference and output failures; never recommend a package upgrade as the cure for denied network permission.
+- Support Ctrl+C with cleanup and exit 130; do not silently retry indefinitely or claim partial processing is complete. Do not overwrite existing/source files without explicit authorization.
+
+Sources: [Command Line Interface Guidelines](https://clig.dev/) for standard streams, scriptability, help/errors and interactivity; [Rich progress documentation](https://rich.readthedocs.io/en/stable/progress.html) for measurable/indeterminate progress and download columns; [GOV.UK error guidance](https://design-system.service.gov.uk/components/error-message/) for concise failure/recovery wording; [OWASP error handling](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet) for safe diagnostic boundaries. The exact output layout is a project choice inspired by package-manager feedback, not a claim that another CLI prescribes this implementation.
+
+## Audio engine selection and reference cases
+
+- Follow [docs/FREE_TRANSCRIPTION_ENGINES.md](docs/FREE_TRANSCRIPTION_ENGINES.md) when considering libraries/models. Separate runtime efficiency, recognition accuracy, alignment and diarization; they are different capabilities.
+- Keep faster-whisper as the measured speech baseline. Qwen3-ASR is a singing-capable candidate; WhisperX/Qwen alignment, whisper.cpp on Apple hardware, Parakeet for supported-language throughput and sherpa-onnx for streaming are candidates for specific needs. These are researched recommendations, not proof of superiority or implemented adapters.
+- Add another engine only after representative comparisons justify it. Prefer optional feature adapters and explicit user-selected use cases before automatic routing. Do not run all engines on every file by default.
+- Maintain both user-supplied reference cases under `tests/fixtures/references/`: song `hz1_UhKSKGQ` and spoken studio tour `ZvqYNSnsIDY`. Reference text must remain separate from generated inference. Keep fixture URLs and expected phrases out of production code.
+- Actual network/inference tests are opt-in. Retrieval/export checks and reference-quality gates are distinct. An inadequate lyric result must fail its quality gate; do not lower thresholds, fabricate text, mark a known failure as passed or silently replace audio recognition with captions.
+- Treat provided timestamps as approximate anchors, not word-boundary truth. Their `[music]`, `[singing]` and `[applause]` labels are not proof our ASR detects sound events. Preserve raw references and document what scores exclude.
+
+Primary engine sources: [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-1.7B), [Qwen aligner](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B), [WhisperX](https://github.com/m-bain/whisperX), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Parakeet model card](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Review current stable releases and code/model licenses before installation, keeping the base dependency lock reproducible.
+
+## Research sources
+
+Reviewed 12 December 2026. Feature grouping, single-responsibility rules and the size targets above are project decisions based on the user's requirements; the sources below support packaging, conventions and security controls rather than prescribing this exact architecture.
+
+- [Python Packaging User Guide: src layout](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/): separates installed application imports from repository files.
+- [Python modules and packages](https://docs.python.org/3/tutorial/modules.html): packages organize module namespaces.
+- [PEP 8](https://peps.python.org/pep-0008/): naming, imports and uppercase module constants.
+- [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html): layered file validation, safe storage/naming and size controls. Apply relevant controls to CLI media inputs; hosted upload/authentication concerns remain future work.
+- [OWASP SSRF Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html): destination validation, redirect handling and network enforcement. DNS checks alone are insufficient.
+- [OWASP OS Command Injection Defense](https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html): prefer library APIs; separate command arguments from data.
+- [OWASP Vulnerable Dependency Management](https://cheatsheetseries.owasp.org/cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.html): identify, assess and remediate vulnerable dependencies.
+- [OWASP Error Handling](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet) and [GOV.UK error messages](https://design-system.service.gov.uk/components/error-message/): safe centralized failures and clear recovery instructions.
+- [Command Line Interface Guidelines](https://clig.dev/), [Rich progress](https://rich.readthedocs.io/en/stable/progress.html) and [NN/g progress indicators](https://www.nngroup.com/articles/progress-indicators/): CLI stream conventions and truthful progress feedback. See the feedback document for how these were applied.

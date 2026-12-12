@@ -6,38 +6,15 @@ YouTube links now prefer available provider captions, with local audio fallback.
 
 ## Quickstart from a fresh copy
 
-Get the source folder and open a terminal in the directory containing `pyproject.toml` and `uv.lock`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these commands. uv can install Python 3.12 and will create the local `.venv` from the lockfile.
+Install Python 3 and [uv](https://docs.astral.sh/uv/getting-started/installation/) once. Then open a terminal in the project folder and pass an audio or video file or a URL to the launcher.
 
 ```bash
-uv sync --locked --python 3.12
-uv run --locked transcribe --version
+python3 start.py "/path/to/recording.mp3"
 ```
 
-Use any local audio or video file that contains speech. Replace the example path with your own file.
+The launcher sets up Python 3.12 and installs the locked dependencies as needed. The first audio run downloads the free Whisper model from Hugging Face. Transcription runs locally and writes timestamped TXT, JSON, SRT, and WebVTT files to `transcripts/`. No private files or API keys are needed.
 
-```bash
-uv run --locked transcribe "/path/to/recording.mp3"
-```
-
-Start with the public sample below if you don't have an audio file handy. Run it from the same project directory. The `imports/` folder is ignored by Git.
-
-```bash
-mkdir -p imports
-curl -fsSL https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav -o imports/sample.wav
-uv run --locked transcribe imports/sample.wav --language en
-```
-
-The first audio run downloads the default Whisper `small` model from Hugging Face to `.cache/models/`. The app runs recognition on your device without an API key or per-transcription charge. It creates `transcripts/` and prints paths to the timestamped TXT, JSON, SRT, and WebVTT files.
-
-You only need the source and lockfile to start. The environment, model cache, and output folders are generated as needed. Private media, credentials, previous transcripts, and the ignored reference fixtures are unnecessary for normal use.
-
-### Run offline after the first transcription
-
-Use the same model from the same project directory. For macOS and Linux, set both environment variables to run without dependency or model downloads.
-
-```bash
-UV_OFFLINE=1 HF_HUB_OFFLINE=1 uv run --locked transcribe imports/sample.wav --language en
-```
+Run `python3 start.py --help` for options. For a public test recording, offline use, or setup without the launcher, see the [CLI guide](CLI_GUIDE.md#manual-setup).
 
 For YouTube audio extraction, install Node.js or Deno. The CLI tries existing YouTube captions first. Add `--audio-only` to transcribe the audio locally. See the [CLI guide](CLI_GUIDE.md) for more commands and troubleshooting.
 
@@ -50,5 +27,4 @@ Project rules: [AGENTS.md](AGENTS.md). Research/planning: [RESEARCH.md](RESEARCH
 See [validation results](docs/VALIDATION.md), [architecture](docs/ARCHITECTURE.md), [security boundary](docs/SECURITY.md) and [CLI feedback research](docs/CLI_FEEDBACK.md) for implementation details and tested limits.
 
 The two user-supplied music/spoken reference cases are registered in [reference audio tests](docs/REFERENCE_AUDIO_TESTS.md). Read [free transcription engines by use case](docs/FREE_TRANSCRIPTION_ENGINES.md) before choosing an additional model or backend.
-# Video-transcriber-generator
 # Video-transcriber-generator
