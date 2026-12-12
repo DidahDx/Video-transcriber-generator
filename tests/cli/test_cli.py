@@ -1,5 +1,6 @@
 import json
 import wave
+from pathlib import Path
 
 import pytest
 
@@ -84,3 +85,53 @@ def test_bad_cli_settings_exit_as_usage_errors(arguments):
     with pytest.raises(SystemExit) as caught:
         parse_arguments(["file.wav", *arguments])
     assert caught.value.code == 2
+
+
+def test_supplied_text_alignment_keeps_untimed_lines_and_skips_whisper(
+    tmp_path, wav_file, monkeypatch, capsys
+):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    reference = tmp_path / "known.txt"
+    reference.write_text("A!\n10\n", encoding="utf-8")
+
+    def unexpected_asr(*args):
+        raise AssertionError("Known-text alignment must not invoke Whisper")
+
+    def emissions(audio, selected):
+        scores = np.log(np.array([[0.95, 0.02, 0.03], [0.02, 0.02, 0.96], [0.96, 0.02, 0.02]]))
+        return scores, selected.start + np.arange(3) * 320 + 200
+
+    monkeypatch.setattr("transcriber.cli.pipeline.transcribe_audio", unexpected_asr)
+    monkeypatch.setattr(
+        "transcriber.alignment.service.load_acoustic_model",
+        lambda *args: SimpleNamespace(vocab={"<pad>": 0, "|": 1, "A": 2}, emissions=emissions),
+    )
+    options = [
+        str(wav_file),
+        "--align-text",
+        str(reference),
+        "--start-seconds",
+        "1",
+        "--end-seconds",
+        "2",
+        "--output-dir",
+        str(tmp_path / "result"),
+        "--quiet",
+    ]
+    assert main(options) == 0
+    paths = [Path(path) for path in capsys.readouterr().out.splitlines()]
+    data = json.loads(next(path for path in paths if path.suffix == ".json").read_text())
+    assert data["generation"]["method"] == "text-aligned"
+    assert data["generation"]["audio_transcribed"] is False
+    assert data["caption_intervals"] is None
+    assert data["text"] == "A!\n10"
+    assert len(data["segments"]) == 1 and data["segments"][0]["start"] > 1
+    assert data["alignment"]["lines"][1] == {"text": "10", "start": None, "end": None}
+    assert "[untimed] 10" in next(path for path in paths if path.suffix == ".txt").read_text()
+    assert (
+        "10"
+        not in next(path for path in paths if path.suffix == ".srt").read_text().splitlines()[-2]
+    )

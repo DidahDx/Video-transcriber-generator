@@ -53,7 +53,7 @@ Example:
 transcript_20261212T140506Z_youtube_hz1_UhKSKGQ_youtube-auto-captions_r0123456789ab.json
 ```
 
-JSON schema 1.3 includes `generation.method`, `audio_transcribed`, selection details and caption metadata where applicable. TXT has a generation header. WebVTT has a standard `NOTE` metadata block. SRT keeps valid cue syntax and identifies the method in its filename; request JSON alongside it for detailed provenance. No fake spoken subtitle is inserted as a metadata label.
+The JSON schema includes `generation.method`, `audio_transcribed`, selection details and caption metadata where applicable. TXT has a generation header. WebVTT has a standard `NOTE` metadata block. SRT keeps valid cue syntax and identifies the method in its filename; request JSON alongside it for detailed provenance. No fake spoken subtitle is inserted as a metadata label.
 
 Caption timing comes from platform cues. Missing word boundaries stay missing; caption cues are not described as forced-aligned local word timing. For caption-only runs, audio analysis is marked false, raw media `source.sha256` is null, and `caption_sha256` identifies the retrieved caption bytes. A caption hash must not be treated as a video/audio content hash.
 

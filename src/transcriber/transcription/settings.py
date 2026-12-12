@@ -24,3 +24,4 @@ class RecognitionSettings:
     window_seconds: int = DEFAULT_WINDOW_SECONDS
     start_seconds: float = 0
     end_seconds: float | None = None
+    model_revision: str | None = None

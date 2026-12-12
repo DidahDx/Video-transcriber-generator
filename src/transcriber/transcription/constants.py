@@ -2,12 +2,14 @@ from pathlib import Path
 
 ENGINE_DISTRIBUTION = "faster-whisper"
 DEFAULT_MODEL = "small"
+MODEL_COMMIT_LENGTH = 40
 DEFAULT_MODEL_CACHE = Path(".cache/models")
 DEFAULT_DEVICE = "cpu"
 DEFAULT_COMPUTE_TYPE = "int8"
 DEFAULT_CPU_THREADS = 4
 SUPPORTED_DEVICES = ("cpu", "cuda", "auto")
 BEAM_SIZE = 5
+VAD_MODEL_FILENAME = "silero_vad_v6.onnx"
 VAD_MIN_SILENCE_MS = 500
 LOW_AVERAGE_LEVEL_DBFS = -45
 WORD_TIMING_METHOD = "whisper_cross_attention_dtw"

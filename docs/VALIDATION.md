@@ -8,7 +8,7 @@ The user-supplied YouTube video `M403FJRHH34` was downloaded and its audio trans
 
 The final full-audio test produced 501 segments and 3,999 words from 3,975.472 seconds of audio. All four formats were generated. The observed run took about 207.5 seconds including retrieval/decoding/model loading; this is one run on this machine, not a performance guarantee. Seven words had zero-duration timing and the result carries a review warning.
 
-The opening text broadly follows the supplied reference and the “Glittering occasion” passage begins at 28 seconds, consistent with its reference anchor. This is a spot check, not a word-error-rate or timestamp-accuracy benchmark. Some recognition errors remain, especially names and phrases over game/crowd audio. Separate forced alignment is not implemented.
+The opening text broadly follows the supplied reference and the “Glittering occasion” passage begins at 28 seconds, consistent with its reference anchor. This is a spot check, not a word-error-rate or timestamp-accuracy benchmark. Some recognition errors remain, especially names and phrases over game/crowd audio. This original test did not use forced alignment.
 
 Additional actual inference checks:
 
@@ -37,7 +37,15 @@ An actual inference test caught faster-whisper's obsolete PyAV file-reader argum
 
 ## Not yet validated or implemented
 
-No general multilingual/code-switching benchmark, speaker diarization, forced alignment, sound-event recognition, live-stream capture, public API, upload UI, resume mechanism or isolated worker has been implemented. Bounded windows limit waveforms and feature buffers per inference call. Multi-hour accuracy and resource testing are pending. Consult [SECURITY.md](SECURITY.md) before adapting the CLI for remote users.
+No general multilingual/code-switching benchmark, speaker diarization, multilingual forced alignment, sound-event recognition, live-stream capture, public API, upload UI, resume mechanism or isolated worker has been implemented. Bounded windows limit waveforms and feature buffers per inference call. Multi-hour accuracy and resource testing are pending. Consult [SECURITY.md](SECURITY.md) before adapting the CLI for remote users.
+
+## Local forced alignment and subtitle checks
+
+The English aligner uses a pinned Wav2Vec2 CTC ONNX checkpoint and the existing CPU runtime. It uses bounded acoustic windows and a CTC search with explicit blank states. The model was trained on speech, so lyrics over accompaniment need separate validation. Readability defaults are project heuristics for review. WebVTT syntax and editorial reading guidance are separate requirements. [Wav2Vec2 model card](https://huggingface.co/MixDirective/wav2vec2-base-960h-onnx) · [CTC alignment](https://docs.pytorch.org/audio/stable/tutorials/forced_alignment_tutorial.html) · [WebVTT](https://www.w3.org/TR/webvtt/) · [Ofcom subtitle guidance](https://www.ofcom.org.uk/siteassets/resources/documents/tv-radio-and-on-demand/broadcast-codes/other-codes/access-service-code-jan-2017.pdf)
+
+On the public speech sample, `--align` refined all 22 words in the recognized segment, while `--align-text` timed all three supplied lines and retained their exact wording. Both ran from cached weights and generated all four formats. These runs establish end-to-end behavior, without a manually labeled word-boundary error measurement.
+
+On the supplied song's full mix, `--align-text` kept all 53 input lines and timed two. The other 51 stayed untimed in TXT and JSON. This measures accepted alignment coverage rather than verified timing accuracy. Readability tests cover fast, short, long-line and multi-line cues and confirm that SRT and WebVTT retain the source timestamps.
 
 ## Twitch VOD end-to-end validation
 

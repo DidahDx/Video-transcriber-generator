@@ -22,6 +22,6 @@ An English speech aligner may struggle on sung phrases and the language switch. 
 
 Compare a singing-capable recognizer on the original mix and a vocal stem. Score both against the same reference and listen to differences near ad-libs and the language switch. Research reports different results from vocal isolation across setups, so choose it based on this song's scores and playback checks. A short vocabulary prompt improved our local run but still left substantial errors. [Source separation study](https://arxiv.org/abs/2506.15514) · [JamendoLyrics evaluation](https://zenodo.org/record/14877443/files/000083.pdf)
 
-The current CLI can run the vocabulary experiment through `--audio-only --no-vad --initial-prompt`. A lyrics alignment mode and verified lyric timestamps are still pending.
+The current CLI can run the vocabulary experiment through `--audio-only --no-vad --initial-prompt`. The CLI now supports `--align-text` for supplied English lyrics. In the full-mix offline trial it timed 2 of 53 lines. The other 51 lines were preserved without timestamps. Singing and language switches remain difficult for this speech-trained checkpoint. Use an isolated vocal stem with its original time offsets if available, and check the result by listening. [CLI alignment instructions](../CLI_GUIDE.md#forced-alignment-and-subtitle-checks)
 
 The [shared-gist technology review](TRANSCRIPTION_TOOL_REVIEW.md) identifies CrispASR's standalone text-to-audio alignment as the first CLI candidate and Subtitle Edit as a waveform review tool.

@@ -6,6 +6,7 @@ from transcriber.exporting.constants import (
     MAX_CUE_SECONDS,
 )
 from transcriber.transcripts.models import Transcript, Word
+from transcriber.transcripts.provenance import METHOD_ALIGNED_TEXT
 
 
 @dataclass
@@ -39,6 +40,8 @@ def group_words(words: list[Word]) -> list[Cue]:
 
 
 def subtitle_cues(transcript: Transcript) -> list[Cue]:
+    if transcript.generation["method"] == METHOD_ALIGNED_TEXT:
+        return [Cue(s.start, s.end, s.text) for s in transcript.segments if s.end > s.start]
     cues = []
     for segment in transcript.segments:
         # Keep the recognized text even when word timing is unusable.

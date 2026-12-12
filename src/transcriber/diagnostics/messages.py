@@ -158,6 +158,34 @@ TIMESTAMP_INVALID = ErrorMessage(
     "The engine returned inconsistent timestamps.",
     "Retry with another model. No completed transcript was exported.",
 )
+ALIGNMENT_MODEL_FAILED = ErrorMessage(
+    "ALIGNMENT_MODEL_FAILED",
+    "The local alignment model could not be loaded.",
+    "Cache the model on a connected first run, then retry. Omit alignment to use Whisper timings.",
+)
+ALIGNMENT_FAILED = ErrorMessage(
+    "ALIGNMENT_FAILED",
+    "The local alignment pass could not be completed.",
+    "Check the track and input range, then retry or omit alignment.",
+)
+ALIGNMENT_LANGUAGE_UNSUPPORTED = ErrorMessage(
+    "ALIGNMENT_LANGUAGE_UNSUPPORTED",
+    "The current forced aligner supports English audio and text.",
+    "Use --align on an English recording, or omit alignment for this language.",
+    EXIT_USAGE,
+)
+ALIGNMENT_TEXT_INVALID = ErrorMessage(
+    "ALIGNMENT_TEXT_INVALID",
+    "The alignment text file is empty, too large, or unreadable.",
+    "Use a UTF-8 text file of at most 32 KiB with one English line per cue.",
+    EXIT_USAGE,
+)
+ALIGNMENT_LIMIT = ErrorMessage(
+    "ALIGNMENT_LIMIT",
+    "The requested alignment exceeds the clip or text processing limit.",
+    "Align matching text and audio excerpts of at most five minutes at a time.",
+    EXIT_USAGE,
+)
 OUTPUT_NAME_INVALID = ErrorMessage(
     "OUTPUT_NAME_INVALID",
     "The output name has no usable characters.",
@@ -168,6 +196,11 @@ OUTPUT_EXISTS = ErrorMessage(
     "OUTPUT_EXISTS",
     "A transcript output already exists.",
     "Use another --name or --output-dir, or --overwrite to replace it.",
+)
+OUTPUT_BUSY = ErrorMessage(
+    "OUTPUT_BUSY",
+    "An export with this output stem is locked.",
+    "Wait for the active export or run again with a new name.",
 )
 OUTPUT_CONFLICT = ErrorMessage(
     "OUTPUT_CONFLICT",

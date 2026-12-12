@@ -42,15 +42,23 @@ For reliable indexing, use JSON metadata instead of trying to parse every filena
 - `run.id`: full UUID; the filename contains a shortened token.
 - `run.started_at`: timezone-explicit UTC timestamp.
 - `run.output_stem`: shared stem for related exports.
+- `run.manifest_filename`: filename of the completion manifest.
 - `run.label`: the optional original label.
-- `engine`: model and recognition settings for understanding differences between runs.
-- `generation`: `audio-asr`, `youtube-captions` or `youtube-auto-captions`, plus source-selection details. TXT/VTT include metadata; SRT retains normal cue syntax and identifies the method in its filename.
+- `engine`: exact model provenance and recognition settings for comparing runs.
+- `speech_outcome`: machine-readable recognition status, reason and segment count.
+- `generation`: `audio-asr`, `text-aligned`, `youtube-captions` or `youtube-auto-captions`, plus source-selection details. TXT/VTT include metadata; SRT retains normal cue syntax and identifies the method in its filename.
 
 Use `run.id` to link formats, `source.provider` + `source.id` to group platform recordings, and `source.sha256` to compare the exact input bytes. A source URL alone can change or expire. This version does not maintain a searchable database or global index.
 
+## Export completion
+
+Each run publishes a JSON `<stem>.manifest` after publishing all requested exports. It includes the run ID, generation method, speech outcome, model provenance and an entry per requested format with a filename, byte count and SHA-256. Use it to verify a bundle even when the run did not request transcript JSON. Stdout continues to list the requested export paths, one per line.
+
+Use a manifest from a trusted directory. A missing marker means completion is unconfirmed. Check the files listed inside it, especially if exports can be moved, replaced or deleted. A process killed during publication may leave temporary files or a same-stem lock behind. A new CLI invocation generates a fresh stem.
+
 ## Git exclusions
 
-The repository ignores `transcripts/`, `output/`, `outputs/`, `results/` and `test-results/`. Generated `transcript_*.txt`, `.json`, `.srt` and `.vtt` files are also ignored in custom directories inside this repository. Model/media caches remain under ignored `.cache/`.
+The repository ignores `transcripts/`, `output/`, `outputs/`, `results/` and `test-results/`. Generated `transcript_*.txt`, `.json`, `.srt`, `.vtt` and `.manifest` files, bundle locks and staging files are also ignored in custom directories inside this repository. Model/media caches remain under ignored `.cache/`.
 
 The CLI does not edit another repository's ignore rules. Previously tracked files would need an explicit untracking operation; none of this project's generated transcript outputs were tracked during implementation.
 

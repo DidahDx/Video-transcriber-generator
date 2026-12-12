@@ -6,7 +6,7 @@ import numpy as np
 from transcriber.audio.constants import SAMPLE_RATE
 from transcriber.diagnostics.messages import TIMESTAMP_INVALID
 from transcriber.errors import TranscriptionError
-from transcriber.transcription.adapter import convert_segment, load_model
+from transcriber.transcription.adapter import convert_segment, load_model, vad_provenance
 from transcriber.transcription.constants import (
     BEAM_SIZE,
     VAD_MIN_SILENCE_MS,
@@ -96,8 +96,13 @@ def recognize_windows(
                 progress.update(
                     "loading_model", f"Loading model {settings.model}; first use downloads weights…"
                 )
-                model = load_model(settings)
-                metadata.update(device=model.model.device, compute_type=model.model.compute_type)
+                model, provenance = load_model(settings)
+                metadata.update(
+                    device=model.model.device,
+                    compute_type=model.model.compute_type,
+                    model_provenance=provenance,
+                    vad_provenance=vad_provenance() if settings.vad else None,
+                )
             language = settings.language or (result.language if result.segments else None)
             progress.update(
                 "transcribing",

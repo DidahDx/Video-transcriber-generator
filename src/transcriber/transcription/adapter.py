@@ -1,6 +1,9 @@
+import hashlib
 from importlib.metadata import version
+from pathlib import Path
 
 from faster_whisper import WhisperModel
+from faster_whisper.utils import get_assets_path
 
 from transcriber.diagnostics.messages import MODEL_FAILED
 from transcriber.errors import TranscriptionError
@@ -8,8 +11,10 @@ from transcriber.transcription.constants import (
     BEAM_SIZE,
     ENGINE_DISTRIBUTION,
     SEGMENT_TIMING_METHOD,
+    VAD_MODEL_FILENAME,
     WORD_TIMING_METHOD,
 )
+from transcriber.transcription.model_source import resolve_model_source
 from transcriber.transcription.settings import RecognitionSettings
 from transcriber.transcripts.models import Segment, Word
 
@@ -19,12 +24,14 @@ def engine_metadata(settings: RecognitionSettings) -> dict:
         "name": ENGINE_DISTRIBUTION,
         "version": version(ENGINE_DISTRIBUTION),
         "model": settings.model,
+        "model_provenance": None,
         "device_requested": settings.device,
         "compute_type_requested": settings.compute_type,
         "word_timing_method": WORD_TIMING_METHOD,
         "segment_timing_method": SEGMENT_TIMING_METHOD,
         "forced_alignment": False,
         "vad": "silero" if settings.vad else None,
+        "vad_provenance": None,
         "beam_size": BEAM_SIZE,
         "speaker_diarization": False,
     }
@@ -32,15 +39,29 @@ def engine_metadata(settings: RecognitionSettings) -> dict:
 
 def load_model(settings: RecognitionSettings):
     try:
-        return WhisperModel(
-            settings.model,
+        source = resolve_model_source(settings)
+        model = WhisperModel(
+            str(source.path),
             device=settings.device,
             compute_type=settings.compute_type,
             cpu_threads=settings.cpu_threads,
             download_root=str(settings.model_dir),
         )
+        tokenizer = model.hf_tokenizer.to_str().encode("utf-8")
+        provenance = {
+            **source.provenance,
+            "tokenizer_sha256": hashlib.sha256(tokenizer).hexdigest(),
+        }
+        return model, provenance
     except Exception as exc:
         raise TranscriptionError(MODEL_FAILED) from exc
+
+
+def vad_provenance() -> dict:
+    asset = Path(get_assets_path()) / VAD_MODEL_FILENAME
+    with asset.open("rb") as handle:
+        checksum = hashlib.file_digest(handle, "sha256").hexdigest()
+    return {"asset": asset.name, "sha256": checksum}
 
 
 def convert_segment(segment) -> Segment:

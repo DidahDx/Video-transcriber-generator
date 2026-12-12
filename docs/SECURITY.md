@@ -22,7 +22,7 @@ Remaining boundaries:
 - yt-dlp handles platform requests and CDN redirects internally. The direct-download IP policy does not wrap those requests. A future server needs enforced network egress controls for the extractor and decoder.
 - Native decoders and inference run in the CLI process. Byte/duration validation is not an OS sandbox. Public deployment needs isolated workers, CPU/RAM/disk/process limits, job deadlines and tenant-specific storage/access controls.
 - Inference uses bounded audio windows. Model, transcript, export and temporary WAV sizes still need resource budgets. Cancellation handles Ctrl+C; hard termination cannot guarantee temporary-directory cleanup.
-- Model names resolve to downloaded weights; Python dependency hashes do not pin model content. Add model-revision pinning and provenance before reproducibility claims beyond the Python runtime.
+- Model weights have independent provenance. Use `--model-revision` to pin the Hub commit and compare recorded hashes when using local model directories. Bundle checksums can verify export integrity against a trusted manifest. The manifest is unsigned.
 - No malware scanner, authentication, hosted upload endpoint, rate limiter, encryption-at-rest layer or persistent diagnostic log is implemented. Their absence is not hidden behind an OWASP compliance claim.
 
 For a dependency check, export runtime requirements from `uv.lock` and scan with `pip-audit`; an audit only covers known findings returned by the advisory service, not proof that the application is secure.
