@@ -18,6 +18,9 @@ transcript_*.txt
 transcript_*.json
 transcript_*.srt
 transcript_*.vtt
+transcript_*.manifest
+.transcript_*.manifest.lock
+.transcript_*.tmp
 .DS_Store
 
 # Keep unfinished research local until the corresponding feature is fully implemented.

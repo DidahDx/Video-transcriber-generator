@@ -1,14 +1,13 @@
 import json
-import textwrap
 
 from transcriber.exporting.constants import (
     JSON_INDENT,
     SRT_TIMESTAMP_SEPARATOR,
-    SUBTITLE_LINE_WIDTH,
     VTT_HEADER,
     VTT_TIMESTAMP_SEPARATOR,
 )
 from transcriber.exporting.cues import Cue, subtitle_cues
+from transcriber.exporting.readability import wrap_cue
 from transcriber.exporting.timestamps import timestamp
 from transcriber.transcripts.models import Transcript
 from transcriber.transcripts.provenance import generation_label
@@ -18,14 +17,31 @@ from transcriber.transcripts.serialization import transcript_to_dict
 def render_cue(cue: Cue, index: int, format_name: str) -> str:
     separator = SRT_TIMESTAMP_SEPARATOR if format_name == "srt" else VTT_TIMESTAMP_SEPARATOR
     timing = f"{timestamp(cue.start, separator)} --> {timestamp(cue.end, separator)}"
-    text = cue.text.replace("-->", "→")
     # Both formats are frequently displayed by HTML players.
-    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    wrapped = "\n".join(textwrap.wrap(text, SUBTITLE_LINE_WIDTH, break_long_words=False))
+    wrapped = "\n".join(
+        line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        for line in wrap_cue(cue.text)
+    )
     return f"{index}\n{timing}\n{wrapped}"
 
 
-def render_transcript(transcript: Transcript, format_name: str) -> str:
+def text_rows(transcript: Transcript) -> list[str]:
+    lines = transcript.alignment.get("lines") if transcript.alignment else None
+    if lines is None:
+        return [
+            f"[{timestamp(s.start)} – {timestamp(s.end)}] {s.text}" for s in transcript.segments
+        ]
+    rows = []
+    for line in lines:
+        start, end = line["start"], line["end"]
+        cue_time = "[untimed]" if start is None else f"[{timestamp(start)} – {timestamp(end)}]"
+        rows.append(f"{cue_time} {line['text']}")
+    return rows
+
+
+def render_transcript(
+    transcript: Transcript, format_name: str, *, cues: list[Cue] | None = None
+) -> str:
     if format_name == "json":
         return (
             json.dumps(
@@ -40,15 +56,11 @@ def render_transcript(transcript: Transcript, format_name: str) -> str:
         return (
             f"# Generated using: {generation_label(transcript.generation)}\n"
             f"# Method: {transcript.generation['method']}\n\n"
-            + "\n".join(
-                f"[{timestamp(s.start)} – {timestamp(s.end)}] {s.text}" for s in transcript.segments
-            )
+            + "\n".join(text_rows(transcript))
             + "\n"
         )
-    blocks = [
-        render_cue(cue, index, format_name)
-        for index, cue in enumerate(subtitle_cues(transcript), 1)
-    ]
+    cues = subtitle_cues(transcript) if cues is None else cues
+    blocks = [render_cue(cue, index, format_name) for index, cue in enumerate(cues, 1)]
     header = (
         (
             VTT_HEADER + f"NOTE Generated using: {generation_label(transcript.generation)}\n"

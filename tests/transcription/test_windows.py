@@ -61,9 +61,10 @@ def stub_model(monkeypatch, windows):
 
     def load(settings):
         loaded.append(settings)
-        return SimpleNamespace(
+        model = SimpleNamespace(
             model=SimpleNamespace(device="cpu", compute_type="int8"), transcribe=transcribe
         )
+        return model, {}
 
     monkeypatch.setattr("transcriber.transcription.inference.load_model", load)
     return loaded, inputs

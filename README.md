@@ -24,9 +24,9 @@ python3 start.py "https://www.youtube.com/watch?v=VIDEO_ID" --youtube-captions
 
 Replace `VIDEO_ID` with your video's ID. See the [CLI guide](CLI_GUIDE.md) for troubleshooting.
 
-Generated files are Git-ignored and named with a UTC run timestamp, source provider/ID and a unique run token. `--name` adds an optional label. See [output naming and retrieval](docs/OUTPUT_NAMING.md).
+Generated files are Git-ignored and named with a UTC run timestamp, source provider/ID and a unique run token. `--name` adds an optional label. Every run also writes a JSON completion manifest with file checksums, model provenance and a structured speech outcome. See [automating results](CLI_GUIDE.md#automate-results) and [output naming and retrieval](docs/OUTPUT_NAMING.md).
 
-The CLI preserves silence and audio/video offsets. It transcribes long recordings in bounded windows and supports retrying a [playback time range](CLI_GUIDE.md#long-recordings-and-clip-ranges). It provides live or plain progress, JSON events for automation, recovery instructions on errors, configurable input limits and protected output publication. Native Whisper word timing is estimated; separate forced alignment and speaker diarization remain future work.
+The CLI preserves silence and audio/video offsets. It transcribes long recordings in bounded windows and supports retrying a [playback time range](CLI_GUIDE.md#long-recordings-and-clip-ranges). It provides live or plain progress, JSON events for automation, recovery instructions on errors, configurable input limits and protected output publication. Use [forced alignment and subtitle checks](CLI_GUIDE.md#forced-alignment-and-subtitle-checks) to refine English word timings, align supplied lyrics, or review cue readability.
 
 Project rules: [AGENTS.md](AGENTS.md). Research/planning: [RESEARCH.md](RESEARCH.md), [AUDIO_ANALYSIS.md](AUDIO_ANALYSIS.md), [INPUTS.md](INPUTS.md). The CLI guide describes the current features.
 

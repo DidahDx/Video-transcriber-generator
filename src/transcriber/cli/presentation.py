@@ -25,7 +25,13 @@ def show_error(message: ErrorMessage, format_name: str = "text") -> int:
 
 
 def show_result(result, reporter: ProgressReporter):
-    for warning in result.transcript.warnings:
+    warnings = list(result.transcript.warnings)
+    quality = result.transcript.subtitle_quality
+    if quality and (count := quality["flagged_cue_count"]):
+        warnings.append(
+            f"{count} subtitle cue(s) may be difficult to read. See subtitle_quality in JSON."
+        )
+    for warning in warnings:
         if reporter.mode == "json":
             print(json.dumps({"type": "warning", "message": warning}), file=sys.stderr)
         else:

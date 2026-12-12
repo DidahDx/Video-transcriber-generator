@@ -2,6 +2,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from transcriber.alignment.service import align_reference, refine_asr_timings
+from transcriber.alignment.text import read_reference
 from transcriber.audio.constants import PREPARED_AUDIO_FILENAME
 from transcriber.audio.prepare import prepare_audio
 from transcriber.cli.source_selection import retrieve_requested_youtube_captions
@@ -14,6 +16,7 @@ from transcriber.ingestion.settings import InputLimits
 from transcriber.transcription.service import transcribe_audio
 from transcriber.transcription.settings import RecognitionSettings
 from transcriber.transcripts.models import Transcript
+from transcriber.transcripts.provenance import METHOD_AUDIO
 
 
 @dataclass
@@ -40,10 +43,12 @@ def recognition_settings(args) -> RecognitionSettings:
         window_seconds=args.window_seconds,
         start_seconds=args.start_seconds or 0,
         end_seconds=args.end_seconds,
+        model_revision=args.model_revision,
     )
 
 
 def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) -> Transcript:
+    reference = read_reference(args.align_text) if args.align_text else None
     source = resolve_source(args.source, workdir, limits, progress, args.direct_url)
     progress.update("fingerprinting", "Fingerprinting source media…")
     metadata = source.metadata()
@@ -56,7 +61,13 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
         progress,
         hls_playback_duration=source.hls_playback_duration,
     )
-    return transcribe_audio(prepared, metadata, audio, recognition_settings(args), progress)
+    settings = recognition_settings(args)
+    if reference:
+        return align_reference(prepared, metadata, audio, settings, reference, progress)
+    transcript = transcribe_audio(prepared, metadata, audio, settings, progress)
+    return (
+        refine_asr_timings(transcript, prepared, settings, progress) if args.align else transcript
+    )
 
 
 def process_source(args, workdir: Path, run: RunIdentity, progress) -> JobResult:
@@ -70,6 +81,7 @@ def process_source(args, workdir: Path, run: RunIdentity, progress) -> JobResult
         transcript = retrieve_requested_youtube_captions(args, workdir, limits, progress)
     else:
         transcript = transcribe_source_audio(args, workdir, limits, progress)
+    if transcript.generation["method"] == METHOD_AUDIO:
         transcript.generation.update(
             audio_transcribed=not transcript.engine.get("inference_skipped", False),
             selection="audio_only" if args.audio_only else "audio_default",

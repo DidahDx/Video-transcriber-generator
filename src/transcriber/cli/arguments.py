@@ -39,6 +39,7 @@ def add_recognition_arguments(parser: argparse.ArgumentParser):
         "--model", default=DEFAULT_MODEL, help="Whisper model name or converted model path"
     )
     group.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_CACHE)
+    group.add_argument("--model-revision", help="Exact Hugging Face commit for the Whisper model")
     group.add_argument("--language", help="Language code (e.g. en, sw); default: auto-detect")
     group.add_argument("--device", choices=SUPPORTED_DEVICES, default=DEFAULT_DEVICE)
     group.add_argument(
@@ -58,6 +59,13 @@ def add_recognition_arguments(parser: argparse.ArgumentParser):
     )
     group.add_argument(
         "--end-seconds", type=positive_number, help="Stop inference at this playback time"
+    )
+    group.add_argument("--align", action="store_true", help="Refine English word timings locally")
+    group.add_argument(
+        "--align-text",
+        type=Path,
+        metavar="FILE",
+        help="Align supplied English lyrics or transcript lines instead of recognising words",
     )
     mode = group.add_mutually_exclusive_group()
     mode.add_argument(

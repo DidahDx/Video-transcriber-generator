@@ -13,7 +13,7 @@ These instructions apply to the entire repository. The user requested feature-ba
 
 For YouTube caption mode, prefer retrievable original-language captions (non-ASR before automatic within the chosen language). Report unavailable captions without switching to audio. The default mode and the compatible `--audio-only` alias both skip caption requests. Local files, direct media and Twitch use audio.
 
-Always distinguish `audio-asr`, `youtube-captions` and `youtube-auto-captions` in filenames and JSON `generation` metadata, plus TXT headers and WebVTT NOTE blocks. Keep SRT valid: method goes in its filename and detailed metadata in companion JSON when requested; never insert an unspoken subtitle as a label. Caption cues are not word alignment, audio analysis or proof of human review. Preserve missing probabilities/word times as unknown. Keep caption payload hashes separate from media hashes.
+Always distinguish `audio-asr`, `text-aligned`, `youtube-captions` and `youtube-auto-captions` in filenames and JSON `generation` metadata, plus TXT headers and WebVTT NOTE blocks. Keep SRT valid: method goes in its filename and detailed metadata in companion JSON when requested; never insert an unspoken subtitle as a label. Caption cues are not word alignment, audio analysis or proof of human review. Preserve missing probabilities/word times as unknown. Keep caption payload and supplied text hashes separate from media hashes. Keep unknown supplied line times null and out of subtitle cues. Subtitle readability checks must preserve measured timings.
 
 Follow [docs/YOUTUBE_TRANSCRIPTS.md](docs/YOUTUBE_TRANSCRIPTS.md) for measured failures and YouTube research. Speech filtering retained only 23/179 seconds of the song; `--audio-only --no-vad` recovered coverage, with remaining wording errors. Default audio settings are not a universal music configuration. In comparison tests, grade each case's documented recommended VAD profile, or the user's explicitly selected profile, without weakening thresholds. Keep the inadequate filtering-on music baseline visible in reports.
 
@@ -25,7 +25,7 @@ Never substitute downloaded captions or a supplied reference transcript for audi
 
 ## Code organization and design
 
-- Use the installed `src/transcriber/` package layout. Keep production code in feature packages: `ingestion`, `audio`, `transcription`, `transcripts`, `exporting`, and `cli`.
+- Use the installed `src/transcriber/` package layout. Keep production code in feature packages: `ingestion`, `audio`, `transcription`, `alignment`, `transcripts`, `exporting`, and `cli`.
 - Put tests under matching feature folders in `tests/`. Keep developer documentation under `docs/`. A feature's `constants.py` owns its policy values; typed settings own user-overridable configuration.
 - Keep CLI argument parsing and presentation separate from orchestration. The pipeline should read as source resolution → audio preparation → inference → validation → export.
 - Give each function one responsibility. Separate validation, network access, media decoding, inference, rendering and filesystem publication. Prefer explicit data inputs/results and dependency injection at external boundaries.
@@ -45,7 +45,7 @@ Never substitute downloaded captions or a supplied reference transcript for audi
 
 Keep unfinished research notes in the Git-ignored `docs/research/` directory. Promote the relevant documentation into tracked guides when the corresponding functionality is implemented and verified. Keep tracked documentation usable from a fresh checkout.
 
-Keep imported media, caption payloads, user references, generated transcripts, and credentials local. Use the ignored `imports/` folder for arbitrary import formats and `tests/fixtures/references/` for private benchmarks. Verify ignore coverage before staging changes. Never stage local credentials or imported files, including through a forced add. Keep user-provided text out of source and public fixtures. Use synthetic fixtures for tests that must run from a fresh checkout.
+Keep imported media, caption payloads, user references, generated transcripts and their completion manifests, and credentials local. Use the ignored `imports/` folder for arbitrary import formats and `tests/fixtures/references/` for private benchmarks. Verify ignore coverage before staging changes. Never stage local credentials or imported files, including through a forced add. Keep user-provided text out of source and public fixtures. Use synthetic fixtures for tests that must run from a fresh checkout.
 
 ## Security: applicable OWASP guidance
 
@@ -101,6 +101,7 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 - Follow [docs/CLI_FEEDBACK.md](docs/CLI_FEEDBACK.md) for errors/progress. Expected failures explain what happened and how to recover. Keep stable error codes, plain language and safe details; do not expose raw exceptions or credentials. Argument errors and operational errors have distinct exit status.
 - Show immediate, truthful stage feedback. Use measurable progress only when the amount is known, support plain/JSON/quiet modes, keep diagnostics on stderr and output paths on stdout. Do not invent whole-job percentages or guaranteed ETAs. Preserve non-interactive script behavior and Ctrl+C cleanup.
 
+- Record immutable model identities for inference. Preserve the structured speech outcome contract and publish the bundle manifest only after all requested outputs. Test failures between output publications when changing that path.
 - Run formatter/linter and meaningful tests for URL validation, limits, media decode, timeline preservation, export correctness and no-clobber behavior. Unit mocks do not replace an actual inference smoke test.
 - Test a real local audio file, a video file and the user-supplied online sample where accessible. Document blocked access honestly. Never present copied reference text as a generated result.
 - Update README commands, architecture/security notes and known limitations to match implemented behavior. Mark future functionality explicitly.

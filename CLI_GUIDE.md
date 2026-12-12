@@ -75,9 +75,9 @@ The CLI prints the generated paths. By default, files go into `transcripts/`:
 | `NAME.srt` | Subtitles for editors/players |
 | `NAME.vtt` | WebVTT subtitles |
 
-`NAME` includes `transcript_`, the UTC run timestamp, source type, source ID/local filename, generation method, and a short unique run token. All four formats share it. Example: `transcript_20261212T140506Z_youtube_M403FJRHH34_audio-asr_r0123456789ab.json`. Methods are `youtube-captions`, `youtube-auto-captions` and `audio-asr`. See [filename and retrieval rules](docs/OUTPUT_NAMING.md).
+`NAME` includes `transcript_`, the UTC run timestamp, source type, source ID/local filename, generation method, and a short unique run token. All four formats share it. Example: `transcript_20261212T140506Z_youtube_M403FJRHH34_audio-asr_r0123456789ab.json`. Methods are `youtube-captions`, `youtube-auto-captions`, `audio-asr` and `text-aligned`. See [filename and retrieval rules](docs/OUTPUT_NAMING.md).
 
-Transcript timestamps keep the original media timeline, including silence. Caption runs preserve provider cue timing without fabricating word timestamps. Audio-ASR word times are estimates; separate forced alignment and speaker labels are not implemented yet. JSON records provenance, TXT shows a generation header, VTT includes a NOTE, and SRT identifies the method in its filename. Generated output folders and transcript files are Git-ignored.
+Transcript timestamps keep the original media timeline, including silence. Caption runs preserve provider cue timing without fabricating word timestamps. Audio-ASR word times are estimates. English audio can use optional forced alignment. JSON records provenance, TXT shows a generation header, VTT includes a NOTE, and SRT identifies the method in its filename. Generated output folders and transcript files are Git-ignored.
 
 ## Useful options
 
@@ -99,6 +99,21 @@ transcribe "video.mkv" --audio-stream 1
 ```
 
 The default model is `small` on CPU. Try `tiny` for a faster check or `large-v3` for a larger model that requires more memory/time. Accuracy depends on the recording.
+
+## Forced alignment and subtitle checks
+
+Use `--align` to refine Whisper's English word timestamps. Use `--align-text` when you already have the English lyrics or transcript, with one cue per nonempty UTF-8 line.
+
+```bash
+python3 start.py "recording.mp4" --align --language en
+python3 start.py "song.wav" --align-text "imports/lyrics.txt"
+```
+
+These modes use a separate English alignment model. The first use downloads about 116 MiB of weights. Set `HF_HUB_OFFLINE=1` after caching to run against local files offline. Supplied-text alignment skips speech recognition and uses a five-minute audio limit per invocation. Match the text to the chosen range if you use `--start-seconds` and `--end-seconds`.
+
+Refinement preserves the spoken transcript and keeps Whisper timings for segments with weak alignment. Supplied text is preserved in TXT and JSON. Uncertain lines are marked `[untimed]` in TXT and appear with null times in JSON. SRT and WebVTT contain timed lines only. Review lyrics over music and language switches by listening to the source.
+
+The JSON field `subtitle_quality` reports readability issues by cue number, including reading speed above 20 characters per second, more than two lines, lines longer than 42 characters, and display time below 0.8 seconds. A warning points to the report when cues are flagged. These checks do not retime the exports. See [alignment validation](docs/VALIDATION.md#local-forced-alignment-and-subtitle-checks).
 
 ## Long recordings and clip ranges
 
@@ -134,6 +149,29 @@ Progress/errors go to stderr; stdout contains output paths. JSON progress is one
 
 Press **Ctrl+C** to cancel. Temporary media is removed; existing outputs stay in place. This version does not resume interrupted inference.
 
+## Automate results
+
+Run the CLI, check its exit status and take any output path from stdout. Replace that path's extension with `.manifest` to find the run's JSON completion manifest. A JSON transcript also names it in `run.manifest_filename`. This works when exporting only TXT, SRT or VTT.
+
+The CLI publishes the manifest after every requested format has been written. Treat a missing manifest as an unconfirmed run. For a verified bundle, require `complete: true`, compare the format list to the formats you requested, and check each listed file's size and SHA-256. All listed filenames are relative to the manifest directory. A partial publication can leave some exports behind. The transcript JSON's existing `complete` field describes the document itself.
+
+`speech_outcome` appears in the manifest and transcript JSON. A successful run with no recognized speech still exits with status zero and exports the requested files.
+
+| Status | Meaning |
+| --- | --- |
+| `recognized` | Audio recognition returned at least one segment. |
+| `no_speech` | Audio recognition returned no segments. The reason is `digital_silence`, `vad_removed_all`, or `no_recognized_segments`. |
+| `not_applicable` | The run retrieved captions or aligned supplied text. |
+
+The manifest records the Whisper repository and full resolved commit in `model_provenance`. Local Whisper directories have per-file SHA-256 values and a combined fingerprint. The run also records the tokenizer fingerprint, the bundled VAD asset hash when used, and the forced-alignment checkpoint when loaded. Digitally silent input can skip loading Whisper, in which case its provenance is null. [Hugging Face cache revisions](https://huggingface.co/docs/hub/en/local-cache)
+
+Pass the exact commit reported by a previous run to reuse it. For example, this runs with a cached revision of `small`.
+
+```bash
+HF_HUB_OFFLINE=1 python3 start.py "recording.wav" --model small \
+  --model-revision 536b0662742c02347bc0e980a01041f333bce120 --formats json,srt
+```
+
 ## Common fixes
 
 | Error | What to do |
@@ -147,6 +185,7 @@ Press **Ctrl+C** to cancel. Temporary media is removed; existing outputs stay in
 | `RATE_LIMITED` / `NETWORK_TIMEOUT` | Check connectivity and wait before retrying. |
 | `EXTRACTION_FAILED` | An unclassified extraction failure occurred; check connection/video access and report the code if it persists. |
 | `MODEL_FAILED` | Check the model name and download connection; try `--model tiny --device cpu --compute-type int8`. |
+| `OUTPUT_BUSY` | Wait for the export with that stem or retry to generate a new run token. |
 | `OUTPUT_EXISTS` | Retry for a new run token, or choose another directory. `--overwrite` explicitly permits replacing a colliding output. |
 | `NO_AUDIO` / `TRACK_MISSING` | Choose media with sound or another audio-track index. |
 | `NETWORK_BLOCKED` | Use a public URL; for your own trusted local server, add `--allow-private-network`. |

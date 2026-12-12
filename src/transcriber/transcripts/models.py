@@ -22,6 +22,7 @@ class Segment:
     no_speech_probability: float | None = None
     provider_start: float | None = None
     provider_end: float | None = None
+    timing_method: str | None = None
 
 
 @dataclass
@@ -35,3 +36,5 @@ class Transcript:
     warnings: list[str] = field(default_factory=list)
     run: dict[str, Any] = field(default_factory=dict)
     generation: dict[str, Any] = field(default_factory=audio_generation)
+    alignment: dict[str, Any] | None = None
+    subtitle_quality: dict[str, Any] | None = None
