@@ -82,6 +82,17 @@
             <button class="primary" type="submit">Transcribe</button>
             <p id="selection" class="hint">Local recognition · Automatic language</p>
           </div>
+          <details id="model-manager">
+            <summary>Manage models <span>Download or delete models</span></summary>
+            <p class="hint" id="model-manager-status" role="status"></p>
+            <h3>Downloaded models</h3>
+            <ul id="cached-models" class="model-list"></ul>
+            <p class="hint">Choose the model to download under Settings → Language and model.</p>
+            <div class="action-row">
+              <button class="secondary" id="check-model" type="button">Check this computer</button>
+              <button class="secondary" id="download-model" type="button">Check and download model</button>
+            </div>
+          </details>
           <details class="settings" id="settings">
             <summary>Settings <span>Language, audio, exports and diagnostics</span></summary>
             <div id="setting-groups"></div>
@@ -216,19 +227,6 @@
       </div>
       <p class="waveform-message" role="status" hidden></p>
     </section>
-  </template>
-  <template id="model-manager-template">
-    <details id="model-manager">
-      <summary>Manage models</summary>
-      <p class="hint">Select a recognition model above or enter a compatible Hub ID. Checking this computer reads available storage, total memory where supported, and CUDA availability for a CUDA job.</p>
-      <div class="action-row">
-        <button class="secondary" id="check-model" type="button">Check this computer</button>
-        <button class="secondary" id="download-model" type="button">Check and download model</button>
-      </div>
-      <p class="hint" id="model-manager-status" role="status"></p>
-      <h3>Downloaded models</h3>
-      <ul id="cached-models" class="model-list"></ul>
-    </details>
   </template>
 </body>
 </html>

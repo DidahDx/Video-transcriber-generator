@@ -61,9 +61,6 @@ export function configure(config) {
     note.textContent = hint;
     summary.append(name, note);
     section.append(summary, fields(controls, config, "transcribe"));
-    if (controls.some(([key]) => key === "model")) {
-      section.append(document.querySelector("#model-manager-template").content.cloneNode(true));
-    }
     holder.append(section);
   }
   document.querySelector("#reexport-settings").append(fields(outputSettings, config, "reexport"));

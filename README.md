@@ -12,6 +12,24 @@ YouTube links transcribe the audio locally by default. Use `--youtube-captions` 
 
 When the launcher prints an address, open it in your browser. Choose a file or paste a link, select your export formats, and choose **Transcribe**. Keep the launcher window open while you use the site. Press **Ctrl+C** to stop it. The [web guide](docs/WEB_GUIDE.md) covers playback, advanced settings, and saved results.
 
+## Find and download speech models
+
+The default model is multilingual `medium`. If you want a lighter model, try `small`. Open a model page to see its details and files.
+
+| Name to enter in the app | Download page |
+| --- | --- |
+| `small` | [Whisper Small on Hugging Face](https://huggingface.co/Systran/faster-whisper-small) |
+| `medium` (default) | [Whisper Medium on Hugging Face](https://huggingface.co/Systran/faster-whisper-medium) |
+| `large-v3` | [Whisper Large v3 on Hugging Face](https://huggingface.co/Systran/faster-whisper-large-v3) |
+| `large-v3-turbo` | [Whisper Large v3 Turbo on Hugging Face](https://huggingface.co/dropbox-dash/faster-whisper-large-v3-turbo) |
+
+- **Original model list.** OpenAI's Whisper project compares model sizes and language support. [OpenAI Whisper models and languages](https://github.com/openai/whisper#available-models-and-languages)
+- **Models you can use in this app.** The app uses faster-whisper and needs CTranslate2 weights. The upstream alias list maps names you can type to their model repositories. You can also browse Systran's converted models. [Faster-whisper model aliases](https://github.com/SYSTRAN/faster-whisper/blob/master/faster_whisper/utils.py#L12-L31) · [Systran's model collection](https://huggingface.co/collections/Systran/faster-whisper)
+
+In the website, open **Settings → Language and model → Recognition model**. Select a model name or enter a compatible Hugging Face repository ID such as `Systran/faster-whisper-medium`. Open **Manage models** below the **Transcribe** button to download a model or delete one you no longer use.
+
+From the CLI, run `python3 start.py models download medium`. The website and CLI share the Git-ignored `.cache/models/` folder by default. Once the weights are saved, you can use them offline to transcribe local files. [More model commands](CLI_GUIDE.md#manage-downloaded-models)
+
 ## Start the CLI
 
 Install Python 3 and [uv](https://docs.astral.sh/uv/getting-started/installation/) once. Then open a terminal in the project folder and pass an audio or video file or a URL to the launcher.
