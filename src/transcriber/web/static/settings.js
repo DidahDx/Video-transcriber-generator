@@ -23,6 +23,7 @@ const groups = [
   ]],
   ["Audio and timing", "Original timeline · first track", [
     ["audio_stream", "Audio track index", "number", "Zero is the first track."],
+    ["detect_vocals", "Detect vocal sections", "checkbox", "Song only. Requires the offline vocal separator. See the Guide tab for setup."],
     ["reduce_rumble", "Reduce rumble", "checkbox", "Filters low-frequency noise for recognition. Playback stays unfiltered."],
     ["no_vad", "Keep audio outside detected speech", "checkbox", "Try this for singing or speech over music."],
     ["start_seconds", "Start at (seconds)", "number-any"],
@@ -92,7 +93,7 @@ function fields(definitions, config, scope) {
   const group = document.createElement("div");
   group.className = "fields";
   for (const [name, title, type, hint] of definitions) {
-    if (name === "reduce_rumble" && !Object.hasOwn(config.options, name)) continue;
+    if (["reduce_rumble", "detect_vocals"].includes(name) && !Object.hasOwn(config.options, name)) continue;
     const field = document.createElement("div");
     const label = document.createElement("label");
     const identifier = scope + "-" + name;
@@ -204,6 +205,9 @@ export function syncSource(form, config) {
                       "mixed_language", "model_revision"]) form.elements[name].disabled = captions;
   form.elements.no_vad.disabled = captions || song;
   form.elements.no_vad.closest(".field").hidden = song;
+  if (form.elements.detect_vocals) {
+    form.elements.detect_vocals.disabled = captions || !song || Boolean(form.elements.reference.files?.length);
+  }
   if (form.elements.reduce_rumble) form.elements.reduce_rumble.disabled = captions;
   form.elements.allow_private_network.disabled = !config.private_network || mode !== "link";
   const language = form.elements.language.value.trim() || "Automatic language";

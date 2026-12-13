@@ -18,6 +18,14 @@ The manual launch command in that guide also accepts options such as `--port 876
 - On the main **Transcribe** page, open **Manage models** below the **Transcribe** button. Under **Downloaded models**, choose **Delete** next to the model and confirm to remove its cached revisions. Choose **Use** to select a downloaded model. If the model list is empty, check **Model cache subfolder** under **Settings → Language and model**. A blank field uses the default cache.
 - **Check this computer** reads free disk space, system memory where the operating system reports it, and CUDA availability if selected. The local server performs the check without an OS permission prompt or sending specs to a third party. Storage is checked again against Hub file sizes before a new download. Memory estimates are advisory because the runtime settings and recording affect actual usage.
 
+## Detect vocal sections in songs
+
+1. Download the optional 166 MB HT-Demucs checkpoint and save it as `htdemucs_fp16weights.onnx` in `.cache/models/` inside the project folder. A copy in your selected model cache subfolder takes priority over the default. [Download the pinned vocal separator](https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true)
+2. Choose **Song**, then turn on **Settings → Audio and timing → Detect vocal sections**.
+3. Start transcription. The CPU scan estimates when vocals occur and uses those timings to guide recognition on the original mix. The transcript and audio player use the original timestamps.
+
+The scan works offline after the checkpoint and the selected speech model are available locally. Use it on tracks up to 15 minutes. It keeps uncertain passages and falls back to ordinary Song mode when it finds no clear vocals or the guided pass returns no lyrics. The original mix remains available in playback to check quiet vocals, backing vocals, or missed lines.
+
 ## Download once and transcribe offline
 
 1. While connected, launch the app normally. Select a model under **Settings → Language and model**, then choose **Manage models → Check and download model**. Starting a transcription with an uncached model also downloads it.
@@ -35,6 +43,7 @@ Core changes are available through both interfaces. Use the CLI for scripts and 
 | --- | --- |
 | **Recognition model** and **Manage models** | `--model`, `--model-revision`, and `python3 start.py models --help` |
 | **Song** | `--song` |
+| **Detect vocal sections** | `--song --detect-vocals` |
 | **Reduce rumble** | `--reduce-rumble` |
 | **Use existing captions** | `--youtube-captions` |
 | **Refine English word timings** | `--align` |
@@ -49,7 +58,14 @@ For a completed audio transcription, select **Play audio** in **Transcript previ
 
 The selected file and current stage appear in **Transcript preview** on the same page. Source and settings are locked while the job is preparing, running, or stopping. Choose **Stop** to cancel. When the job completes, fails, or finishes cancelling, the input form becomes available again with your choices filled in. The completed preview and downloads stay visible until you submit another job. Choose **Start a new transcription** to clear the input form. A refresh reconnects to the job while the server is running. Completed exports remain in `transcripts/` after the server closes.
 
-Search the transcript or download the selected formats. The waveform and playback remain available on reload while the completed job and its audio are retained by the local server. Use **Saved results** to verify a manifest with its companion files or re-export from transcript JSON without running audio inference.
+Search the transcript or download the selected formats. The waveform and playback remain available on reload while the completed job and its audio are retained by the local server.
+
+## Use Saved results
+
+Open **Saved results** to select an export from your browser's Downloads or the project's `transcripts/` folder.
+
+- For **Verify export bundle**, choose the `.manifest` and all matching exports together, then select **Verify files**.
+- For **Re-export transcript**, choose the transcript `.json`, select the output formats you want, and select **Re-export**. Download the new files when the job finishes. The new exports reuse the timestamps from the JSON.
 
 Each launcher session uses the server code that was loaded when it started. If an older session reports that it cannot open saved audio, keep that session open while recovering the result. Start a fresh launcher session for new jobs to use the current playback code.
 

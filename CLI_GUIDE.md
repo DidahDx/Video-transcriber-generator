@@ -106,6 +106,16 @@ For low-frequency noise such as mic rumble or electrical hum, try `--reduce-rumb
 python3 start.py "recording.wav" --reduce-rumble
 ```
 
+### Detect vocal sections in a song
+
+Download the optional 166 MB HT-Demucs checkpoint and save it as `htdemucs_fp16weights.onnx` in `.cache/models/`. A copy in the folder passed to `--model-dir` takes priority over the default. This step is separate from downloading the Whisper model. The app checks the separator file's checksum and uses it locally. [Download the pinned vocal separator](https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true)
+
+```bash
+python3 start.py "song.wav" --song --detect-vocals
+```
+
+The optional CPU scan is for tracks up to 15 minutes. It estimates where vocals occur and transcribes the original mix around those sections. JSON records the checkpoint revision and likely instrumental intervals under `engine.vocal_detection`. If no clear vocals are detected or the guided pass produces no lyrics, recognition retries in standard Song mode and reports the fallback. Use `--song` alone to compare against the full track. Supplied-text alignment uses its separate `--align-text` mode.
+
 ### Manage downloaded models
 
 The CLI and web app use the same cache, `.cache/models/` by default. Use `--model-dir PATH` on a command to select a different cache.

@@ -20,7 +20,10 @@ async function responseError(response) {
 }
 
 export async function loadConfig() {
-  const config = await request("/config");
+  const embedded = document.getElementById("page-config")?.textContent;
+  const config = embedded && !embedded.startsWith("__")
+    ? JSON.parse(embedded)
+    : await request("/config");
   token = config.token;
   return config;
 }

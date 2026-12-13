@@ -5,14 +5,14 @@ from argparse import ArgumentTypeError
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from transcriber import __version__
 from transcriber.cli.validation import positive_number
-from transcriber.ingestion.constants import MIB, YOUTUBE_HOSTS
-from transcriber.transcription.model_inventory import SUGGESTED_MODELS, assess_model, cached_models
+from transcriber.ingestion.constants import MIB
+from transcriber.transcription.model_inventory import assess_model, cached_models
 from transcriber.web.constants import FILE_ROLES, MAX_REQUEST_BYTES
 from transcriber.web.model_management import cache_directory, remove_model
+from transcriber.web.page import client_config
 from transcriber.web.playback import send_playback
-from transcriber.web.requests import JobRequest, RequestInvalid, flag_values
+from transcriber.web.requests import JobRequest, RequestInvalid
 
 if TYPE_CHECKING:
     from transcriber.web.server import Handler
@@ -20,17 +20,7 @@ if TYPE_CHECKING:
 
 def api(handler: Handler, method: str, parts: list[str], query: dict):
     if method == "GET" and parts == ["config"]:
-        handler.reply(
-            {
-                "token": handler.server.token,
-                "version": __version__,
-                "options": flag_values(),
-                "private_network": handler.server.store.allow_private,
-                "youtube_hosts": sorted(YOUTUBE_HOSTS),
-                "media_root": str(handler.server.store.media_root),
-                "model_names": SUGGESTED_MODELS,
-            }
-        )
+        handler.reply(client_config(handler.server.token, handler.server.store))
         return
     if parts and parts[0] == "models":
         model_action(handler, method, parts[1:], query)

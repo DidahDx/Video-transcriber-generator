@@ -40,6 +40,7 @@ export async function showResult(job, player, isCurrent) {
     elements("result-meta").textContent = [
       elements("result-meta").textContent, language && "Language: " + language,
       model && "Model: " + model, revision && "Revision: " + revision,
+      transcript.engine?.vocal_detection && !transcript.engine.vocal_detection.fallback && "Vocal sections detected",
       transcript.audio.enhancement?.preset === "reduce_rumble" && "Rumble reduced for recognition",
     ].filter(Boolean).join(" · ");
   }

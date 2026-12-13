@@ -13,6 +13,27 @@ class ErrorMessage:
     exit_code: int = EXIT_FAILURE
 
 
+VOCAL_MODEL_MISSING = ErrorMessage(
+    "VOCAL_MODEL_MISSING",
+    "The offline vocal separation model is missing.",
+    "See Detect vocal sections in the Guide tab, or disable the option and retry.",
+)
+VOCAL_MODEL_INVALID = ErrorMessage(
+    "VOCAL_MODEL_INVALID",
+    "The vocal separation model did not pass its file integrity check.",
+    "Replace the model with the exact download listed in the song vocal-scan setup guide.",
+)
+VOCAL_TRACK_LIMIT = ErrorMessage(
+    "VOCAL_TRACK_LIMIT",
+    "The recording exceeds the vocal scan's track duration limit.",
+    "Use a shorter source or turn off Detect vocal sections.",
+)
+VOCAL_SEPARATION_FAILED = ErrorMessage(
+    "VOCAL_SEPARATION_FAILED",
+    "The local vocal separator could not analyze this track.",
+    "Retry with a shorter source, or turn off Detect vocal sections to use standard Song mode.",
+)
+
 FILE_NOT_FOUND = ErrorMessage(
     "FILE_NOT_FOUND",
     "The media file could not be found.",

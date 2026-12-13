@@ -21,9 +21,10 @@ def test_setup_requests_consent_before_online_sync(
 ):
     executed = []
 
-    def run(command, **_kwargs):
+    def run(command, **kwargs):
         if command[1] == "run":
             executed.append("serve")
+            assert kwargs["cwd"] == tmp_path
             assert {"--offline", "--no-sync", "--no-python-downloads"} <= set(command)
             assert command[-4:] == ["-m", "transcriber.web", "--port", "8766"]
             return CompletedProcess(command, 0)

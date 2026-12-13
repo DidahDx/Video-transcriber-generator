@@ -1,0 +1,55 @@
+import pytest
+
+from tests.web.test_web import local_server
+
+
+@pytest.mark.parametrize(
+    ("route", "heading"),
+    [("/", "Transcribe video or audio"), ("/saved", "Saved results"), ("/guide", "Guide")],
+)
+def test_first_navigation_shows_correct_content_before_javascript(
+    browser, tmp_path, route, heading
+):
+    with (
+        local_server(tmp_path) as server,
+        browser.new_context(java_script_enabled=False) as context,
+    ):
+        page = context.new_page()
+        page.goto(server.origin + route)
+        assert page.get_by_role("heading", name=heading, exact=True).is_visible()
+
+
+def test_fresh_session_can_change_settings_and_submit_without_reloading(browser, tmp_path):
+    from playwright.sync_api import expect
+
+    with local_server(tmp_path) as server, browser.new_context() as context:
+        page = context.new_page()
+        page.route("**/api/config", lambda route: route.abort())
+        page.goto(server.origin)
+        transcribe = page.get_by_role("button", name="Transcribe", exact=True)
+        expect(transcribe).to_be_enabled()
+        page.get_by_role("radio", name="Link", exact=True).check()
+        page.get_by_label("Video or audio link").fill("https://example.invalid/song.wav")
+        page.get_by_role("radio", name="Song", exact=True).check()
+        page.locator("#settings > summary").click()
+        page.locator("#setting-groups summary").filter(has_text="Audio and timing").click()
+        page.get_by_role("checkbox", name="Detect vocal sections").check()
+        transcribe.click()
+
+        expect(page.get_by_text("The offline vocal separation model is missing.")).to_be_visible()
+        setup = page.get_by_role("link", name="Set up the vocal separator")
+        expect(setup).to_have_attribute("href", "/guide#detect-vocal-sections")
+        expect(transcribe).to_be_enabled()
+        setup.click()
+        expect(page.get_by_role("heading", name="Detect vocal sections in songs")).to_be_visible()
+
+
+def test_stale_job_link_opens_an_interactive_form_on_first_navigation(browser, tmp_path):
+    from playwright.sync_api import expect
+
+    with local_server(tmp_path) as server, browser.new_context() as context:
+        page = context.new_page()
+        page.goto(server.origin + "/?job=expired-job")
+        expect(page.get_by_text("This job is no longer available.", exact=False)).to_be_visible()
+        expect(page.get_by_role("button", name="Transcribe", exact=True)).to_be_enabled()
+        assert page.url == server.origin + "/"

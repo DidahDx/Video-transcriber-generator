@@ -4,6 +4,7 @@ import {displayMedia} from "./player.js";
 import {jobPath, loadConfig, request, upload} from "./transport.js";
 import {setupModelManager} from "./model_manager.js";
 import {size} from "./sizes.js";
+import {setupSavedFiles} from "./saved_files.js";
 
 const el = id => document.getElementById(id);
 const SCREEN_PATHS = {start: "/", saved: "/saved", guide: "/guide"};
@@ -117,6 +118,7 @@ function failure(error, stopped = false) {
   el("job-title").textContent = error.cancelled ? "Job cancelled" : "Job needs attention";
   el("failure-message").textContent = error.message || "The local job did not complete.";
   el("failure-action").textContent = error.action || "Review the source and settings, then try again.";
+  el("vocal-setup-link").hidden = !["VOCAL_MODEL_MISSING", "VOCAL_MODEL_INVALID"].includes(error.code);
   const data = el("error-data");
   data.hidden = !error.code;
   data.textContent = state.form?.elements.error_format?.value === "json"
@@ -315,6 +317,7 @@ async function stop() {
 
 function setupForm(config) {
   configure(config);
+  setupSavedFiles();
   const transcribe = el("transcribe");
   setupModelManager(transcribe, config, options => submitJob(transcribe, {
     payload: {operation: MODEL_JOB, options, source: options.model}, inputs: [],
@@ -370,6 +373,41 @@ function drawWaveform(id, bars) {
   }
 }
 
+function pageStatus(message = "", canRetry = false) {
+  el("page-status").textContent = message;
+  el("page-status").hidden = !message;
+  el("retry-page").hidden = !canRetry;
+}
+
+function enableForms() {
+  el("transcribe-inputs").disabled = false;
+  for (const button of el("saved").querySelectorAll('button[type="submit"]')) button.disabled = false;
+}
+
+async function restoreJob(id) {
+  let job;
+  try {
+    job = await request(jobPath(id));
+  } catch (error) {
+    if (error.status === 404) {
+      const address = new URL(location.href);
+      address.searchParams.delete("job");
+      history.replaceState(null, "", address);
+      pageStatus("This job is no longer available. You can start a new transcription.");
+    } else {
+      pageStatus("Could not reconnect to the previous job.", true);
+    }
+    enableForms();
+    return;
+  }
+  pageStatus();
+  enableForms();
+  state.id = id;
+  state.form = el(inlineJob(job.operation) ? "transcribe" : job.operation);
+  jobView("Reconnecting to your job", job.operation, job.source);
+  await follow(id, job);
+}
+
 async function openPage() {
   const page = Object.keys(SCREEN_PATHS).find(key => SCREEN_PATHS[key] === location.pathname) || "start";
   show(page);
@@ -378,18 +416,15 @@ async function openPage() {
     setupForm(state.config);
     drawWaveform("waveform", 40);
     drawWaveform("ribbon", 64);
-    const id = new URLSearchParams(location.search).get("job");
-    if (id) {
-      state.id = id;
-      const job = await request(jobPath(id));
-      state.form = el(inlineJob(job.operation) ? "transcribe" : job.operation);
-      jobView("Reconnecting to your job", job.operation, job.source);
-      await follow(id, job);
-    }
-  } catch (error) {
-    jobView("Connect to the local service", page === "start" ? "transcribe" : "saved");
-    el("transcribe-inputs").disabled = false;
-    failure({message: error.message || "The local server is unavailable.", action: "Start the local web launcher and reopen its address."});
+  } catch {
+    pageStatus("Could not connect to the local service. Check that the launcher is running.", true);
+    return;
+  }
+  const id = new URLSearchParams(location.search).get("job");
+  if (id) await restoreJob(id);
+  else {
+    pageStatus();
+    enableForms();
   }
 }
 

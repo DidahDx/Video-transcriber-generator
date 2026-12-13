@@ -7,6 +7,7 @@
   <title>Video Transcriber</title>
   <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/styles.css">
+  <script type="application/json" id="page-config">__PAGE_CONFIG__</script>
   <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -18,6 +19,9 @@
     </nav>
   </header>
   <main id="main" class="shell" tabindex="-1">
+    <p id="page-status" class="hint" role="status">Connecting to the local service…</p>
+    <a id="retry-page" href="" hidden>Try again</a>
+    <noscript><p>Enable JavaScript to use the transcription controls.</p></noscript>
     <section id="start" class="surface" hidden>
       <div class="intro hero">
         <h1>Transcribe video<br><span>or audio</span></h1>
@@ -26,7 +30,7 @@
       </div>
       <div class="workspace">
         <form id="transcribe" class="panel" novalidate>
-          <fieldset id="transcribe-inputs" class="form-controls" aria-label="Transcription settings">
+          <fieldset id="transcribe-inputs" class="form-controls" aria-label="Transcription settings" disabled>
           <fieldset class="source-type">
             <legend>Source</legend>
             <div class="switch">
@@ -117,26 +121,31 @@
     </section>
 
     <section id="saved" class="surface" hidden>
-      <div class="intro"><h1>Saved results</h1><p>Check a finished bundle or make new subtitle files from a saved transcript.</p></div>
+      <div class="intro">
+        <h1>Saved results</h1>
+        <p>Choose files from your Downloads or the project's <code>transcripts/</code> folder. If you don't have an export yet, <a href="/">start a transcription</a> and save the files from Transcript preview.</p>
+      </div>
       <div class="saved-grid">
         <form id="verify" class="panel">
           <h2>Verify export bundle</h2>
-          <p class="hint">Choose the .manifest file together with all the export files it lists.</p>
+          <p class="hint" id="bundle-hint">Select the <code>.manifest</code> and all matching exports together.</p>
           <label for="bundle">Manifest and companion files</label>
-          <input id="bundle" type="file" multiple accept=".manifest,.txt,.json,.srt,.vtt" required>
+          <input id="bundle" type="file" multiple accept=".manifest,.txt,.json,.srt,.vtt" aria-describedby="bundle-hint" required>
+          <p class="hint saved-selection" id="bundle-selection" role="status"></p>
           <details><summary>Expected file types <span>Optional</span></summary><fieldset id="verify-formats"><legend>Required set</legend></fieldset></details>
           <p class="error" role="alert" hidden></p>
-          <button type="submit" class="primary">Verify files</button>
+          <button type="submit" class="primary" disabled>Verify files</button>
         </form>
         <form id="reexport" class="panel">
           <h2>Re-export transcript</h2>
-          <p class="hint">Create a new export bundle from the original JSON and its saved timestamps.</p>
+          <p class="hint" id="saved-json-hint">Choose the transcript <code>.json</code> export, then select the formats to create.</p>
           <label for="saved-json">Transcript JSON</label>
-          <input id="saved-json" type="file" accept=".json" required>
+          <input id="saved-json" type="file" accept=".json" aria-describedby="saved-json-hint" required>
+          <p class="hint saved-selection" id="saved-json-selection" role="status"></p>
           <fieldset id="reexport-formats"><legend>Export files</legend></fieldset>
           <details><summary>Output settings <span>Optional</span></summary><div id="reexport-settings"></div></details>
           <p class="error" role="alert" hidden></p>
-          <button type="submit" class="primary">Re-export</button>
+          <button type="submit" class="primary" disabled>Re-export</button>
         </form>
       </div>
     </section>
@@ -153,6 +162,10 @@
         <p>Use Automatic language for most recordings. Redetect language during the recording is experimental and helps you evaluate clips that switch languages.</p>
         <p>Choose Song for singing over music. It turns off speech filtering so the recognizer keeps more vocals. You can override the filter in Audio and timing. Refine English word times when you need tighter cues. To keep known English lyrics or script text, choose Align supplied text and add the text as a file. Sections can use approximate anchors or reviewed time ranges. Lines without reliable timing stay untimed.</p>
         <p>Choose start and end times in seconds to transcribe a clip. Exported timestamps keep the original recording’s clock.</p>
+        <h2 id="detect-vocal-sections">Detect vocal sections in songs</h2>
+        <p>For Song mode, download the optional HT-Demucs checkpoint once. Save it as <code>htdemucs_fp16weights.onnx</code> in the project's <code>.cache/models/</code> folder. A copy in your selected model cache subfolder takes priority.</p>
+        <p><a href="https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true">Download HT-Demucs model (166 MB)</a></p>
+        <p>Choose Song, then turn on Detect vocal sections under Settings → Audio and timing. The scan runs locally on CPU and supports tracks up to 15 minutes. Playback uses the original audio.</p>
         <h2>Check or reuse an earlier result</h2>
         <p>Open <a href="/saved">Saved results</a> to verify a manifest and its files, or to regenerate selected formats from a transcript JSON without transcribing the media again.</p>
         <h2>If it stops or finds no speech</h2>
@@ -177,6 +190,7 @@
       </div>
       <div id="job-error" class="job-content panel" hidden>
         <p class="error" id="failure-message"></p><p class="hint" id="failure-action"></p>
+        <a id="vocal-setup-link" href="/guide#detect-vocal-sections" hidden>Set up the vocal separator</a>
         <pre id="error-data" hidden></pre>
         <div class="action-row">
           <button type="button" class="primary" id="retry-new">Start a new transcription</button>
