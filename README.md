@@ -30,6 +30,8 @@ In the website, open **Settings → Language and model → Recognition model**. 
 
 From the CLI, run `python3 start.py models download medium`. The website and CLI share the Git-ignored `.cache/models/` folder by default. Once the weights are saved, you can use them offline to transcribe local files. [More model commands](CLI_GUIDE.md#manage-downloaded-models)
 
+For songs with loud accompaniment, try the optional offline vocal scan. [Setup and web instructions](docs/WEB_GUIDE.md#detect-vocal-sections-in-songs)
+
 ## Start the CLI
 
 Install Python 3 and [uv](https://docs.astral.sh/uv/getting-started/installation/) once. Then open a terminal in the project folder and pass an audio or video file or a URL to the launcher.

@@ -61,6 +61,37 @@ def test_web_session_and_origin_are_required(tmp_path):
         assert request(server, "POST", "/api/jobs", post_headers, body)[0] == 201
 
 
+@pytest.mark.parametrize(
+    ("route", "screen"), [("/", "start"), ("/saved", "saved"), ("/guide", "guide")]
+)
+def test_page_paints_requested_screen_with_bootstrap_on_first_response(tmp_path, route, screen):
+    with local_server(tmp_path) as server:
+        status, headers, html = request(server, "GET", route)
+        assert status == 200
+        assert headers["Content-Type"] == "text/html; charset=utf-8"
+        for name in ("start", "saved", "guide"):
+            hidden = " hidden" if name != screen else ""
+            assert f'<section id="{name}" class="surface"{hidden}>'.encode() in html
+        tag = b'<script type="application/json" id="page-config">'
+        data = html.split(tag, 1)[1].split(b"</script>", 1)[0]
+        cookie = headers["Set-Cookie"].split(";", 1)[0]
+        config = request(server, "GET", "/api/config", {"Cookie": cookie})[2]
+        assert json.loads(data) == json.loads(config)
+        assert request(server, "GET", "/static/app.js")[1]["Content-Type"].startswith(
+            "text/javascript"
+        )
+
+
+def test_page_escapes_script_like_configuration_values():
+    from transcriber.web.page import render_page
+
+    config = {"media_root": "</script><script>alert(1)</script>"}
+    html = render_page("start", config)
+    assert b"</script><script>alert(1)</script>" not in html
+    tag = b'<script type="application/json" id="page-config">'
+    assert json.loads(html.split(tag, 1)[1].split(b"</script>", 1)[0]) == config
+
+
 def test_web_output_path_and_private_network_are_scoped(tmp_path):
     with pytest.raises(RequestInvalid):
         option_arguments({"output_dir": "../outside"}, tmp_path, False)

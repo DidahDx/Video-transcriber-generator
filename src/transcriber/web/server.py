@@ -13,17 +13,20 @@ from transcriber.web.constants import (
     API,
     ASSETS,
     HOST,
-    MAX_UPLOAD_BYTES,
     SOCKET_TIMEOUT_SECONDS,
     TOKEN_HEADER,
 )
+from transcriber.web.page import PAGE_SCREENS, client_config, render_page
 from transcriber.web.registry import JobStore
 from transcriber.web.requests import RequestInvalid
 from transcriber.web.routes import api
 
 COOKIE = "transcriber_session"
-PAGES = {"/", "/saved", "/guide"}
-STATIC_SUFFIXES = frozenset({".css", ".js", ".woff2"})
+STATIC_TYPES = {
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".woff2": "font/woff2",
+}
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; "
@@ -97,18 +100,16 @@ class Handler(BaseHTTPRequestHandler):
         self.headers_for("application/json; charset=utf-8", len(data))
         self.wfile.write(data)
 
-    def send_path(self, path: Path, *, session=False, attachment=False, template=False):
+    def send_page(self, screen: str):
+        data = render_page(screen, client_config(self.server.token, self.server.store))
+        self.send_response(HTTPStatus.OK)
+        self.headers_for("text/html; charset=utf-8", len(data), session=True)
+        self.wfile.write(data)
+
+    def send_path(self, path: Path, *, attachment=False, content_type=None):
         if not path.is_file() or path.is_symlink():
             raise FileNotFoundError
-        content = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        if template:
-            data = path.read_bytes().replace(
-                b"__MAX_UPLOAD_LABEL__", f"{MAX_UPLOAD_BYTES / (1024**3):g} GiB".encode()
-            )
-            self.send_response(HTTPStatus.OK)
-            self.headers_for(content, len(data), session=session)
-            self.wfile.write(data)
-            return
+        content = content_type or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         with path.open("rb") as stream:
             self.send_response(HTTPStatus.OK)
             self.headers_for(content, path.stat().st_size, attachment=attachment)
@@ -139,13 +140,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             parsed = urlsplit(self.path)
             parts = [unquote(item) for item in parsed.path.split("/")[1:]]
-            if method == "GET" and parsed.path in PAGES:
-                self.send_path(ASSETS / "index.html", session=True, template=True)
+            if method == "GET" and parsed.path in PAGE_SCREENS:
+                self.send_page(PAGE_SCREENS[parsed.path])
             elif method == "GET" and len(parts) == 2 and parts[0] == "static":
                 filename = Path(parts[1])
-                if filename.name != parts[1] or filename.suffix not in STATIC_SUFFIXES:
+                if filename.name != parts[1] or filename.suffix not in STATIC_TYPES:
                     raise FileNotFoundError
-                self.send_path(ASSETS / filename)
+                self.send_path(ASSETS / filename, content_type=STATIC_TYPES[filename.suffix])
             elif parsed.path.startswith(f"{API}/") and self.session():
                 api(self, method, parts[1:], parse_qs(parsed.query))
             else:

@@ -1,4 +1,5 @@
 import wave
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -85,11 +86,19 @@ def recognize_window(model, samples, window: InferenceWindow, settings, language
 
 
 def recognize_windows(
-    audio: wave.Wave_read, selected: SampleRange, settings: RecognitionSettings, progress, metadata
+    audio: wave.Wave_read,
+    selected: SampleRange,
+    settings: RecognitionSettings,
+    progress,
+    metadata,
+    *,
+    windows: Iterator[InferenceWindow] | None = None,
 ) -> WindowRecognition:
     result = WindowRecognition()
     model = None
-    for window in inference_windows(audio, selected, settings.window_seconds):
+    if windows is None:
+        windows = inference_windows(audio, selected, settings.window_seconds)
+    for window in windows:
         result.window_count += 1
         samples = read_prepared_samples(audio, window.context.start, window.context.end)
         if np.any(samples):

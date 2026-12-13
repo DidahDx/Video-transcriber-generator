@@ -1,4 +1,5 @@
 import wave
+from dataclasses import dataclass
 from pathlib import Path
 
 import av
@@ -25,6 +26,16 @@ from transcriber.diagnostics.messages import (
     TRACK_MISSING,
 )
 from transcriber.errors import TranscriptionError
+
+
+@dataclass(frozen=True)
+class AudioPCM:
+    sample_rate: int = SAMPLE_RATE
+    layout: str = PCM_LAYOUT
+    channels: int = PCM_CHANNELS
+
+
+RECOGNITION_PCM = AudioPCM()
 
 
 def select_audio_stream(container, stream_index: int, max_duration: float):
@@ -64,14 +75,20 @@ def decode_selected_stream(
     max_duration: float,
     progress,
     hls_playback_duration: float | None,
+    pcm: AudioPCM,
 ):
-    resampler = av.AudioResampler(format=PCM_FORMAT, layout=PCM_LAYOUT, rate=SAMPLE_RATE)
+    resampler = av.AudioResampler(format=PCM_FORMAT, layout=pcm.layout, rate=pcm.sample_rate)
     with wave.open(str(destination), "wb") as output:
-        output.setnchannels(PCM_CHANNELS)
+        output.setnchannels(pcm.channels)
         output.setsampwidth(PCM_SAMPLE_WIDTH)
-        output.setframerate(SAMPLE_RATE)
+        output.setframerate(pcm.sample_rate)
         writer = TimelineWriter(
-            output, origin, max_duration, hls_playback_duration=hls_playback_duration
+            output,
+            origin,
+            max_duration,
+            hls_playback_duration=hls_playback_duration,
+            sample_rate=pcm.sample_rate,
+            channels=pcm.channels,
         )
         for frame in container.decode(stream):
             for converted in resampler.resample(frame):
@@ -80,7 +97,7 @@ def decode_selected_stream(
             progress.update(
                 "decoding",
                 "Decoding and analyzing audio…",
-                writer.statistics.samples / SAMPLE_RATE,
+                writer.statistics.samples / pcm.sample_rate,
                 total,
                 "audio_seconds",
             )
@@ -100,6 +117,7 @@ def prepare_audio(
     progress,
     *,
     hls_playback_duration: float | None = None,
+    pcm: AudioPCM = RECOGNITION_PCM,
 ):
     progress.update("decoding", "Decoding and analyzing audio…")
     try:
@@ -120,12 +138,17 @@ def prepare_audio(
                 max_duration,
                 progress,
                 hls_playback_duration if container.format.name == MPEGTS_DEMUXER else None,
+                pcm,
             )
     except av.error.FFmpegError as exc:
         raise TranscriptionError(DECODE_FAILED) from exc
-    metadata.update(writer.statistics.metadata())
+    if pcm == RECOGNITION_PCM:
+        metadata.update(writer.statistics.metadata())
+    metadata.update(analysis_sample_rate=pcm.sample_rate, analysis_channels=pcm.channels)
     metadata.update(
-        inserted_timeline_gap_seconds=round(writer.gap_samples / SAMPLE_RATE, SECONDS_ROUND_DIGITS),
+        inserted_timeline_gap_seconds=round(
+            writer.gap_samples / pcm.sample_rate, SECONDS_ROUND_DIGITS
+        ),
         warnings=writer.warnings,
     )
     if writer.clock_resets:

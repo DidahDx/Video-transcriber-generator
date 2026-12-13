@@ -85,6 +85,7 @@ def start_website(uv: str, project: Path, version: str, arguments: list[str]) ->
                 "transcriber.web",
                 *arguments,
             ],
+            cwd=project,
             check=False,
         ).returncode
     except KeyboardInterrupt:

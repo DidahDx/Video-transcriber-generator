@@ -33,6 +33,7 @@ downloads/
 media/
 private/
 /tests/fixtures/references/
+/tests/fixtures/offline-songs/
 *.[wW][aA][vV]
 *.[mM][pP][34]
 *.[mM]4[aAvV]

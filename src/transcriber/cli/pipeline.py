@@ -20,6 +20,8 @@ from transcriber.transcription.service import transcribe_audio
 from transcriber.transcription.settings import RecognitionSettings
 from transcriber.transcripts.models import Transcript
 from transcriber.transcripts.provenance import METHOD_AUDIO
+from transcriber.vocals.separator import require_separator_file
+from transcriber.vocals.service import plan_song
 
 
 @dataclass
@@ -59,6 +61,8 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
         if args.alignment_anchors
         else None
     )
+    if args.detect_vocals:
+        require_separator_file(args.model_dir)
     source = resolve_source(args.source, workdir, limits, progress, args.direct_url)
     progress.update("fingerprinting", "Fingerprinting source media…")
     metadata = source.metadata()
@@ -71,17 +75,30 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
         progress,
         hls_playback_duration=source.hls_playback_duration,
     )
+    settings = recognition_settings(args)
+    vocal_plan = None
+    if args.detect_vocals:
+        vocal_plan = plan_song(
+            source.path,
+            prepared,
+            args.audio_stream,
+            args.max_duration,
+            source.hls_playback_duration,
+            settings,
+            progress,
+        )
     if args.reduce_rumble:
         progress.update("enhancing_audio", "Reducing low-frequency rumble…")
         filtered = workdir / RUMBLE_AUDIO_FILENAME
         audio["enhancement"] = filter_rumble(prepared, filtered)
         prepared = filtered
-    settings = recognition_settings(args)
     if reference:
         return align_reference(
             prepared, metadata, audio, settings, reference, progress, anchors=anchors
         )
-    transcript = transcribe_audio(prepared, metadata, audio, settings, progress)
+    transcript = transcribe_audio(
+        prepared, metadata, audio, settings, progress, vocal_plan=vocal_plan
+    )
     return (
         refine_asr_timings(transcript, prepared, settings, progress) if args.align else transcript
     )
