@@ -12,6 +12,7 @@ dependencies = [
   "av>=19.1",
   "certifi>=2026.11.20",
   "faster-whisper>=1.2.1",
+  "huggingface-hub>=2.7.0",
   "numpy>=2.5.5",
   "rich>=15",
   "urllib3>=2.8",

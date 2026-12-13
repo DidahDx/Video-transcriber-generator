@@ -1,0 +1,396 @@
+import {configure, selectedFormats, settingsFor, songSettings, syncSource} from "./settings.js";
+import {showResult} from "./result.js";
+import {displayMedia} from "./player.js";
+import {jobPath, loadConfig, request, upload} from "./transport.js";
+import {setupModelManager} from "./model_manager.js";
+import {size} from "./sizes.js";
+
+const el = id => document.getElementById(id);
+const SCREEN_PATHS = {start: "/", saved: "/saved", guide: "/guide"};
+const POLL_MILLISECONDS = 750;
+const STOPPED = ["completed", "failed", "cancelled"];
+const MODEL_JOB = "download-model";
+const inlineJob = operation => operation === "transcribe" || operation === MODEL_JOB;
+const state = {
+  config: null, id: null, uploading: null, poll: null, form: null,
+  mode: "auto", player: null, stopRequested: false,
+};
+
+function show(screen) {
+  for (const name of ["start", "saved", "guide", "job"]) el(name).hidden = name !== screen;
+  for (const link of document.querySelectorAll("[data-nav]")) {
+    if (link.getAttribute("href") === SCREEN_PATHS[screen]) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function jobView(title, operation, source = "", media = null) {
+  const inline = inlineJob(operation);
+  const job = el("job");
+  (inline ? el("inline-job") : el("main")).append(job);
+  job.classList.toggle("embedded", inline);
+  el("preview-panel").classList.toggle("active-preview", inline);
+  el("example-preview").hidden = inline;
+  el("example-badge").hidden = inline;
+  el("transcribe-inputs").disabled = inline;
+  show(inline ? "start" : "job");
+  job.hidden = false;
+  el("job-title").textContent = title;
+  el("job-title").setAttribute("aria-level", inline ? "3" : "1");
+  el("job-title").focus();
+  state.player = displayMedia(media);
+  state.stopRequested = false;
+  for (const id of ["another", "retry-new"]) {
+    el(id).textContent = inline ? "Start a new transcription" : "Start another job";
+  }
+  el("job-running").hidden = false;
+  el("job-error").hidden = true;
+  el("job-result").hidden = true;
+  el("cancel").disabled = false;
+  el("cancel").hidden = false;
+  el("job-source").textContent = source;
+  el("elapsed").textContent = "";
+  el("event-log").textContent = "";
+  el("model-download-summary").textContent = "";
+  el("diagnostics").hidden = true;
+  updateProgress(title);
+}
+
+function updateProgress(message, completed, total, detail = "") {
+  if (message !== el("stage").textContent) el("stage").textContent = message;
+  const bar = el("progress");
+  bar.hidden = completed === undefined;
+  if (total > 0) {
+    bar.max = total;
+    bar.value = Math.min(total, completed);
+  } else bar.removeAttribute("value");
+  el("metrics").textContent = detail;
+}
+
+function describeEvent(event) {
+  if (event.unit === "bytes" && event.completed != null) {
+    const total = event.total ? " / " + (event.total_is_estimate ? "~" : "") + size(event.total) : "";
+    const rate = event.rate_per_second ? " · " + size(event.rate_per_second) + "/s" : "";
+    if (event.transferred_bytes != null) {
+      return size(event.completed) + total + " ready · " + size(event.transferred_bytes) + " downloaded" + rate;
+    }
+    return size(event.completed) + total + rate;
+  }
+  if (event.unit === "audio_seconds" && event.completed != null) {
+    return Math.round(event.completed) + (event.total ? " / " + Math.round(event.total) : "") + " s of audio";
+  }
+  return "";
+}
+
+function renderProgress(job) {
+  el("job-source").textContent = job.source;
+  el("elapsed").textContent = Math.floor(job.elapsed_seconds) + " s elapsed";
+  el("cancel").disabled = job.state === "cancelling" || state.stopRequested;
+  if (el("cancel").disabled) {
+    updateProgress("Stopping the local worker…");
+    return;
+  }
+  if (job.state === "running" && job.operation === "transcribe") {
+    el("job-title").textContent = "Transcribing";
+  }
+  const last = job.events.at(-1);
+  if (state.mode === "none" || !last) {
+    updateProgress("Working on this computer…");
+    return;
+  }
+  updateProgress(last.message, last.completed, last.total, describeEvent(last));
+  const download = job.events.findLast(event => event.stage === "model_downloaded");
+  if (download && download !== last) {
+    el("model-download-summary").textContent = download.message + " " + describeEvent(download);
+  }
+  el("diagnostics").hidden = !["plain", "json"].includes(state.mode);
+  if (!el("diagnostics").hidden) el("event-log").textContent = job.events.map(event =>
+    state.mode === "json" ? JSON.stringify(event) : event.message + " " + describeEvent(event),
+  ).join("\n");
+}
+
+function failure(error, stopped = false) {
+  if (stopped && state.form?.id === "transcribe") el("transcribe-inputs").disabled = false;
+  el("job-running").hidden = true;
+  el("job-result").hidden = true;
+  el("job-error").hidden = false;
+  el("job-title").textContent = error.cancelled ? "Job cancelled" : "Job needs attention";
+  el("failure-message").textContent = error.message || "The local job did not complete.";
+  el("failure-action").textContent = error.action || "Review the source and settings, then try again.";
+  const data = el("error-data");
+  data.hidden = !error.code;
+  data.textContent = state.form?.elements.error_format?.value === "json"
+    ? JSON.stringify(error, null, 2) : error.code || "";
+  el("job-title").focus();
+}
+
+async function follow(id, snapshot) {
+  try {
+    const job = snapshot || await request(jobPath(id));
+    if (state.id !== id) return;
+    clearTimeout(state.poll);
+    el("job-source").textContent = job.source;
+    if (job.state === "ready") {
+      failure({message: "The job stopped before processing began.", action: "Submit the source again to start a new job."}, true);
+    } else if (!STOPPED.includes(job.state)) {
+      renderProgress(job);
+      state.poll = setTimeout(() => follow(id), POLL_MILLISECONDS);
+    } else if (job.state === "completed") {
+      if (inlineJob(job.operation)) el("transcribe-inputs").disabled = false;
+      if (job.operation === MODEL_JOB) finishModel(job);
+      else await finishResult(id, job);
+    } else {
+      failure(job.error || {cancelled: true, message: "The local job was stopped."}, true);
+    }
+  } catch (error) {
+    if (state.id !== id) return;
+    if (error.status === 404) failure(error, true);
+    else {
+      updateProgress("Reconnecting to the local job…");
+      state.poll = setTimeout(() => follow(id), POLL_MILLISECONDS);
+    }
+  }
+}
+
+async function finishResult(id, job) {
+  el("job-running").hidden = true;
+  el("job-result").hidden = false;
+  el("job-title").textContent = job.operation === "verify" ? "Bundle verified" : "Transcript ready";
+  el("job-title").focus();
+  try {
+    await showResult(job, state.player, () => state.id === id);
+  } catch (error) {
+    if (state.id === id) failure(error, true);
+  }
+}
+
+function finishModel(job) {
+  el("job-title").textContent = "Model ready";
+  el("job-title").focus();
+  el("cancel").hidden = true;
+  el("elapsed").textContent = "";
+  el("model-download-summary").textContent = "";
+  const download = job.events.findLast(event => event.stage === "model_downloaded");
+  updateProgress(download?.message || "The selected model is available locally.",
+    download?.completed, download?.total, download ? describeEvent(download) : "");
+  el("transcribe").dispatchEvent(new Event("models-changed"));
+}
+
+function collect(form) {
+  const operation = form.id;
+  const options = settingsFor(form);
+  const inputs = [];
+  const payload = {operation, options};
+  if (operation !== "verify" && !options.formats) throw {message: "Choose at least one export format."};
+  if (operation === "verify") {
+    for (const file of el("bundle").files) inputs.push(["bundle", file]);
+    if (inputs.filter(([, file]) => file.name.endsWith(".manifest")).length !== 1) {
+      throw {message: "Choose exactly one .manifest file and its matching exports."};
+    }
+    return {payload, inputs};
+  }
+  if (operation === "reexport") {
+    inputs.push(["transcript", el("saved-json").files[0]]);
+    return {payload, inputs};
+  }
+
+  payload.mode = form.elements.mode.value;
+  if (payload.mode === "file") {
+    const file = el("media").files[0];
+    if (!file) throw {message: "Choose an audio or video file."};
+    inputs.push(["media", file]);
+  } else if (payload.mode === "link") {
+    payload.source = el("url").value.trim();
+    if (!el("url").checkValidity() || !/^https?:\/\//i.test(payload.source)) {
+      throw {message: "Enter a full link starting with https:// or http://."};
+    }
+    if (!el("youtube-method").hidden && form.elements.youtube_method.value === "captions") {
+      options.youtube_captions = true;
+    } else options.audio_only = true;
+  } else {
+    payload.source = el("local-path").value.trim();
+    if (!payload.source) throw {message: "Enter a path within the approved local media folder."};
+  }
+  if (!options.youtube_captions && form.elements.audio_kind.value === "song") {
+    Object.assign(options, songSettings(state.config));
+  }
+  for (const name of ["reference", "anchors"]) {
+    const field = form.elements[name];
+    if (!field.disabled && field.files[0]) inputs.push([name, field.files[0]]);
+  }
+  if (inputs.some(([role]) => role === "anchors") && !inputs.some(([role]) => role === "reference")) {
+    throw {message: "Choose a lyric or transcript file before adding alignment anchors."};
+  }
+  if (options.start_seconds && options.end_seconds && Number(options.end_seconds) <= Number(options.start_seconds)) {
+    throw {message: "End time must be later than start time."};
+  }
+  return {payload, inputs};
+}
+
+async function start(form) {
+  const errorNode = form.querySelector(".error");
+  errorNode.hidden = true;
+  if (!form.reportValidity()) return;
+  let input;
+  try { input = collect(form); }
+  catch (error) {
+    errorNode.textContent = error.message;
+    errorNode.hidden = false;
+    return;
+  }
+  await submitJob(form, input);
+}
+
+async function submitJob(form, input) {
+  if (form.id === "transcribe" && el("transcribe-inputs").disabled) return;
+  state.form = form;
+  state.mode = input.payload.options.quiet ? "none" : input.payload.options.progress || "auto";
+  state.id = null;
+  const media = input.inputs.find(([role]) => role === "media")?.[1];
+  const {operation, source, mode} = input.payload;
+  const label = media?.name || (mode === "link" ? new URL(source).hostname : source);
+  jobView(operation === MODEL_JOB ? "Preparing model download" : "Preparing your job", operation, label, media);
+  el("cancel").disabled = true;
+  try {
+    const {id} = await request("/jobs", "POST", input.payload);
+    state.id = id;
+    const route = inlineJob(operation) ? SCREEN_PATHS.start : SCREEN_PATHS.saved;
+    history.replaceState(null, "", route + "?job=" + id);
+    el("cancel").disabled = false;
+    for (const [role, file] of input.inputs) {
+      state.uploading = upload(id, role, file, (sent, total) =>
+        updateProgress("Reading selected file…", sent, total, size(sent)));
+      await state.uploading.done;
+      state.uploading = null;
+    }
+    await request(jobPath(id) + "/start", "POST");
+    await follow(id);
+  } catch (error) {
+    state.uploading = null;
+    if (state.stopRequested) return;
+    if (!state.id) failure(error, true);
+    else {
+      const id = state.id;
+      const job = await request(jobPath(id) + "/cancel", "POST").catch(() => null);
+      if (STOPPED.includes(job?.state)) failure(error, true);
+      else await follow(id, job);
+    }
+  }
+}
+
+function returnToForm(reset = false) {
+  clearTimeout(state.poll);
+  state.id = null;
+  state.player = displayMedia(null);
+  el("transcribe-inputs").disabled = false;
+  el("preview-panel").classList.remove("active-preview");
+  el("example-preview").hidden = false;
+  el("example-badge").hidden = false;
+  const form = state.form || el("transcribe");
+  if (reset) form.reset();
+  const screen = form.id === "transcribe" ? "start" : "saved";
+  history.replaceState(null, "", SCREEN_PATHS[screen]);
+  show(screen);
+  const source = (form.id === "transcribe" ? form.elements.mode : null);
+  if (source) [...source].find(choice => choice.checked)?.focus();
+  else form.querySelector('input[type="file"]').focus();
+}
+
+async function stop() {
+  const id = state.id;
+  if (!id) return;
+  state.stopRequested = true;
+  clearTimeout(state.poll);
+  el("cancel").disabled = true;
+  updateProgress("Stopping the local job…");
+  state.uploading?.abort();
+  try {
+    const job = await request(jobPath(id) + "/cancel", "POST");
+    await follow(id, job);
+  } catch {
+    state.stopRequested = false;
+    await follow(id);
+  }
+}
+
+function setupForm(config) {
+  configure(config);
+  const transcribe = el("transcribe");
+  setupModelManager(transcribe, config, options => submitJob(transcribe, {
+    payload: {operation: MODEL_JOB, options, source: options.model}, inputs: [],
+  }));
+  const update = () => syncSource(transcribe, config);
+  transcribe.addEventListener("input", update);
+  el("known-lyrics").addEventListener("click", () => {
+    const field = transcribe.elements.reference;
+    el("settings").open = true;
+    field.closest("details").open = true;
+    field.focus();
+  });
+  transcribe.addEventListener("reset", () => queueMicrotask(update));
+  update();
+  el("media").addEventListener("change", () => {
+    const file = el("media").files[0];
+    if (file) el("file-hint").textContent = file.name + " · " + size(file.size);
+  });
+  transcribe.addEventListener("reset", () => {
+    el("file-hint").textContent = "Choose a file or drop it here.";
+    transcribe.querySelector(".error").hidden = true;
+  });
+  const drop = el("file-source");
+  drop.addEventListener("dragover", event => {
+    event.preventDefault();
+    if (!el("transcribe-inputs").disabled) drop.classList.add("over");
+  });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", event => {
+    event.preventDefault();
+    drop.classList.remove("over");
+    const file = event.dataTransfer.files[0];
+    if (!file || el("transcribe-inputs").disabled) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    el("media").files = transfer.files;
+    el("media").dispatchEvent(new Event("change"));
+  });
+  for (const id of ["transcribe", "reexport", "verify"]) {
+    el(id).addEventListener("submit", event => { event.preventDefault(); start(el(id)); });
+  }
+  el("cancel").addEventListener("click", stop);
+  el("edit").onclick = () => returnToForm();
+  el("another").onclick = el("retry-new").onclick = () => returnToForm(true);
+}
+
+function drawWaveform(id, bars) {
+  const waveform = el(id);
+  for (let index = 0; index < bars; index++) {
+    const bar = document.createElement("i");
+    bar.style.setProperty("--peak", Math.round(10 + 82 * Math.abs(Math.sin(index * .47) * Math.cos(index * .13))) + "%");
+    waveform.append(bar);
+  }
+}
+
+async function openPage() {
+  const page = Object.keys(SCREEN_PATHS).find(key => SCREEN_PATHS[key] === location.pathname) || "start";
+  show(page);
+  try {
+    state.config = await loadConfig();
+    setupForm(state.config);
+    drawWaveform("waveform", 40);
+    drawWaveform("ribbon", 64);
+    const id = new URLSearchParams(location.search).get("job");
+    if (id) {
+      state.id = id;
+      const job = await request(jobPath(id));
+      state.form = el(inlineJob(job.operation) ? "transcribe" : job.operation);
+      jobView("Reconnecting to your job", job.operation, job.source);
+      await follow(id, job);
+    }
+  } catch (error) {
+    jobView("Connect to the local service", page === "start" ? "transcribe" : "saved");
+    el("transcribe-inputs").disabled = false;
+    failure({message: error.message || "The local server is unavailable.", action: "Start the local web launcher and reopen its address."});
+  }
+}
+
+openPage();

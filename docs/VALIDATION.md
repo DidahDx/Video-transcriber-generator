@@ -4,16 +4,16 @@ Validated 12 December 2026 on this workspace's Apple Silicon Mac with Python 3.1
 
 ## Actual inference
 
-The user-supplied YouTube video `M403FJRHH34` was downloaded and its audio transcribed locally with the `small` model, English selected, speech detection enabled and CPU int8 requested. The engine reported `int8_float32` as its actual compute type.
+An end-to-end YouTube test downloaded the video audio and transcribed it locally with the `small` model, English selected, speech detection enabled and CPU int8 requested. The engine reported `int8_float32` as its actual compute type.
 
 The final full-audio test produced 501 segments and 3,999 words from 3,975.472 seconds of audio. All four formats were generated. The observed run took about 207.5 seconds including retrieval/decoding/model loading; this is one run on this machine, not a performance guarantee. Seven words had zero-duration timing and the result carries a review warning.
 
-The opening text broadly follows the supplied reference and the “Glittering occasion” passage begins at 28 seconds, consistent with its reference anchor. This is a spot check, not a word-error-rate or timestamp-accuracy benchmark. Some recognition errors remain, especially names and phrases over game/crowd audio. This original test did not use forced alignment.
+A spot check found that the opening broadly followed the reference text and one phrase matched its reference timestamp. Recognition errors included names and speech over crowd noise. This run used the recognition model’s timestamps.
 
 Additional actual inference checks:
 
 - A 75-second WAV excerpt from the same source: 6 segments, four export formats.
-- A generated MP4 with black video frames and the excerpt's audio encoded as AAC: 7 segments, four exports. The video frames are a test fixture, not the original football video.
+- A generated MP4 with black video frames and the excerpt's audio encoded as AAC: 7 segments, four exports. The test fixture uses black frames.
 - A direct HTTPS download of whisper.cpp's public 11-second `samples/jfk.wav`: one speech segment and four exports. This also exercised validated-IP HTTPS with hostname verification.
 - A terminal-attached local run: completion feedback and output paths remained visible after the live progress display stopped.
 - A local run after the naming update: all four exports shared a timestamp/source/run stem, JSON schema 1.1 recorded source/run identities, and JSON progress parsed successfully.
@@ -64,8 +64,8 @@ Use another accessible Twitch VOD or highlight you may use if the sample becomes
 
 ## Extraction-error regression
 
-A reported failure for YouTube video `hz1_UhKSKGQ` was investigated on the same date. The video was accessible and the initial network-enabled run downloaded 179 seconds of audio, completed local inference and generated four exports. A network-restricted run reproduced a DNS failure; this observation does not establish the network conditions of the user's original command.
+An extraction check on the same date downloaded 179 seconds of audio with network access, completed local inference, and generated four exports. A separate network-restricted run reproduced a DNS failure.
 
-YouTube caption retrieval was previously verified on both supplied links. It is available through `--youtube-captions` in the current CLI. The song returned 62 automatic caption cues and the studio tour returned 798 provided caption cues. Both produced four formats with the appropriate filename method. A separate `--audio-only --no-vad` CLI run on the song produced 35 local recognition segments, with download size and speed in JSON progress and no caption-probe event. [YouTube tests and measured audio results](YOUTUBE_TRANSCRIPTS.md)
+YouTube caption retrieval was previously verified on speech and music samples. It is available through `--youtube-captions` in the current CLI. The song returned 62 automatic caption cues and the speech sample returned 798 provided caption cues. Both produced four formats with the appropriate filename method. A separate `--audio-only --no-vad` CLI run on the song produced 35 local recognition segments, with download size and speed in JSON progress and no caption-probe event. [YouTube tests and measured audio results](YOUTUBE_TRANSCRIPTS.md)
 
 The adapter now classifies nested typed causes and recognized upstream reports without exposing raw error text. Missing JavaScript runtimes are checked before YouTube requests; Twitch does not acquire that requirement. DNS, timeout, certificate, access/sign-in, rate-limit and format failures have separate safe messages. A generic fallback remains for unknown causes. Twenty additional regression cases cover these paths and credential non-disclosure.

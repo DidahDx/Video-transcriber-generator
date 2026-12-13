@@ -112,6 +112,11 @@ YOUTUBE_CAPTIONS_UNAVAILABLE = ErrorMessage(
     "Check the available caption languages and video access, or omit --youtube-captions "
     "to transcribe the audio.",
 )
+AUDIO_ENHANCEMENT_FAILED = ErrorMessage(
+    "AUDIO_ENHANCEMENT_FAILED",
+    "Rumble reduction could not produce audio on the original timeline.",
+    "Turn off Reduce rumble or retry with the current project dependencies.",
+)
 DECODE_FAILED = ErrorMessage(
     "DECODE_FAILED",
     "The file could not be read as audio or video.",
@@ -148,6 +153,38 @@ MODEL_FAILED = ErrorMessage(
     "Check the model name and first-download connection. For CPU, use "
     "--device cpu --compute-type int8; try --model tiny if memory is limited.",
 )
+MODEL_STORAGE = ErrorMessage(
+    "MODEL_STORAGE",
+    "There is not enough free space for the model weights.",
+    "Free space in the model cache or choose a smaller model.",
+)
+MODEL_OFFLINE = ErrorMessage(
+    "MODEL_OFFLINE",
+    "This model is missing from the local cache and Hugging Face downloads are offline.",
+    "Restart without HF_HUB_OFFLINE=1 to download the model, or choose a downloaded model.",
+)
+MODEL_CACHE_MISSING = ErrorMessage(
+    "MODEL_CACHE_MISSING",
+    "The model was not found in the selected cache.",
+    "Run models list with the same model cache folder.",
+    EXIT_USAGE,
+)
+MODEL_CACHE_UNSAFE = ErrorMessage(
+    "MODEL_CACHE_UNSAFE",
+    "The model cache contains paths outside the selected folder.",
+    "Select an intact model cache and try again.",
+    EXIT_USAGE,
+)
+MODEL_DOWNLOAD_FAILED = ErrorMessage(
+    "MODEL_DOWNLOAD_FAILED",
+    "The model files could not be retrieved from Hugging Face.",
+    "Check the internet connection and access to the selected model, then retry.",
+)
+MODEL_DEVICE_UNAVAILABLE = ErrorMessage(
+    "MODEL_DEVICE_UNAVAILABLE",
+    "The selected CUDA device is unavailable.",
+    "Choose CPU or Auto for transcription on this computer.",
+)
 INFERENCE_FAILED = ErrorMessage(
     "INFERENCE_FAILED",
     "Audio transcription could not be completed.",
@@ -180,11 +217,37 @@ ALIGNMENT_TEXT_INVALID = ErrorMessage(
     "Use a UTF-8 text file of at most 32 KiB with one English line per cue.",
     EXIT_USAGE,
 )
+ALIGNMENT_ANCHORS_INVALID = ErrorMessage(
+    "ALIGNMENT_ANCHORS_INVALID",
+    "The alignment anchors are invalid.",
+    "Use increasing lyric line numbers and playback seconds within the selected range.",
+    EXIT_USAGE,
+)
 ALIGNMENT_LIMIT = ErrorMessage(
     "ALIGNMENT_LIMIT",
     "The requested alignment exceeds the clip or text processing limit.",
     "Align matching text and audio excerpts of at most five minutes at a time.",
     EXIT_USAGE,
+)
+BUNDLE_INVALID = ErrorMessage(
+    "BUNDLE_INVALID",
+    "The transcript bundle is missing files or failed integrity checks.",
+    "Use the original manifest and all matching exports in one directory.",
+)
+BUNDLE_VERSION_UNSUPPORTED = ErrorMessage(
+    "BUNDLE_VERSION_UNSUPPORTED",
+    "This manifest schema version is unsupported.",
+    "Use a CLI version that can read this manifest.",
+)
+TRANSCRIPT_INVALID = ErrorMessage(
+    "TRANSCRIPT_INVALID",
+    "The transcript JSON could not be read as a complete timestamped result.",
+    "Choose an original transcript JSON file from a completed run.",
+)
+TRANSCRIPT_VERSION_UNSUPPORTED = ErrorMessage(
+    "TRANSCRIPT_VERSION_UNSUPPORTED",
+    "This transcript schema version is unsupported.",
+    "Use a CLI version that can read the original transcript.",
 )
 OUTPUT_NAME_INVALID = ErrorMessage(
     "OUTPUT_NAME_INVALID",

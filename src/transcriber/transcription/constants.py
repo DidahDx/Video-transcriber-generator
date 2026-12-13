@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ENGINE_DISTRIBUTION = "faster-whisper"
-DEFAULT_MODEL = "small"
+DEFAULT_MODEL = "medium"
 MODEL_COMMIT_LENGTH = 40
 DEFAULT_MODEL_CACHE = Path(".cache/models")
 DEFAULT_DEVICE = "cpu"

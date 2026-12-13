@@ -5,7 +5,7 @@ from pathlib import Path
 from faster_whisper import WhisperModel
 from faster_whisper.utils import get_assets_path
 
-from transcriber.diagnostics.messages import MODEL_FAILED
+from transcriber.diagnostics.messages import MODEL_DEVICE_UNAVAILABLE, MODEL_FAILED
 from transcriber.errors import TranscriptionError
 from transcriber.transcription.constants import (
     BEAM_SIZE,
@@ -14,9 +14,16 @@ from transcriber.transcription.constants import (
     VAD_MODEL_FILENAME,
     WORD_TIMING_METHOD,
 )
+from transcriber.transcription.model_capacity import cuda_is_available
 from transcriber.transcription.model_source import resolve_model_source
 from transcriber.transcription.settings import RecognitionSettings
 from transcriber.transcripts.models import Segment, Word
+
+
+def language_detection_mode(settings: RecognitionSettings) -> str:
+    if settings.language is not None:
+        return "explicit"
+    return "per_window" if settings.mixed_language else "first_speech_window"
 
 
 def engine_metadata(settings: RecognitionSettings) -> dict:
@@ -24,6 +31,7 @@ def engine_metadata(settings: RecognitionSettings) -> dict:
         "name": ENGINE_DISTRIBUTION,
         "version": version(ENGINE_DISTRIBUTION),
         "model": settings.model,
+        "audio_profile": "song" if settings.song else "speech",
         "model_provenance": None,
         "device_requested": settings.device,
         "compute_type_requested": settings.compute_type,
@@ -33,13 +41,19 @@ def engine_metadata(settings: RecognitionSettings) -> dict:
         "vad": "silero" if settings.vad else None,
         "vad_provenance": None,
         "beam_size": BEAM_SIZE,
+        "condition_on_previous_text": settings.song,
+        "language_detection": language_detection_mode(settings),
         "speaker_diarization": False,
     }
 
 
-def load_model(settings: RecognitionSettings):
+def load_model(settings: RecognitionSettings, progress=None):
     try:
-        source = resolve_model_source(settings)
+        if settings.device == "cuda" and not cuda_is_available():
+            raise TranscriptionError(MODEL_DEVICE_UNAVAILABLE)
+        source = resolve_model_source(settings, progress)
+        if progress is not None:
+            progress.update("initializing_model", "Loading the model into memory…")
         model = WhisperModel(
             str(source.path),
             device=settings.device,
@@ -53,6 +67,8 @@ def load_model(settings: RecognitionSettings):
             "tokenizer_sha256": hashlib.sha256(tokenizer).hexdigest(),
         }
         return model, provenance
+    except TranscriptionError:
+        raise
     except Exception as exc:
         raise TranscriptionError(MODEL_FAILED) from exc
 

@@ -45,19 +45,23 @@ jobs:
         env:
           BENCHMARK_DIR: ${{ runner.temp }}/transcriber-benchmark
           SAMPLE_URL: https://raw.githubusercontent.com/ggml-org/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav
-          SAMPLE_SHA256: 59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e
+          SPEECH_REFERENCE: tests/reference_audio/public_speech.json
         run: |
           mkdir -p "$BENCHMARK_DIR"
           sample="$BENCHMARK_DIR/sample.wav"
           curl --fail --silent --show-error --location --max-time 60 "$SAMPLE_URL" -o "$sample"
-          printf '%s  %s\n' "$SAMPLE_SHA256" "$sample" | sha256sum --check
+          metadata=$(python -c 'import json, sys; data=json.load(open(sys.argv[1])); print(data["source_sha256"], data["model_revision"])' "$SPEECH_REFERENCE")
+          read -r sample_sha model_revision <<< "$metadata"
+          printf '%s  %s\n' "$sample_sha" "$sample" | sha256sum --check
           args=("$sample" --language en --model small --device cpu --compute-type int8
-                --cpu-threads 4 --formats json --output-dir "$BENCHMARK_DIR/transcripts")
-          .venv/bin/transcribe "${args[@]}" --progress plain
-          HF_HUB_OFFLINE=1 /usr/bin/time -v -o "$BENCHMARK_DIR/metrics.txt" \
-            .venv/bin/transcribe "${args[@]}" --progress plain
+                --cpu-threads 4 --formats json --model-revision "$model_revision")
+          .venv/bin/transcribe "${args[@]}" --output-dir "$BENCHMARK_DIR/warmup" --progress plain
+          transcript=$(HF_HUB_OFFLINE=1 /usr/bin/time -v -o "$BENCHMARK_DIR/metrics.txt" \
+            .venv/bin/transcribe "${args[@]}" --output-dir "$BENCHMARK_DIR/transcripts" --progress plain)
+          .venv/bin/python -m tests.reference_audio.scorecard "$SPEECH_REFERENCE" "$transcript" \
+            --verify-smoke > "$BENCHMARK_DIR/quality.json"
           {
             printf '## Cached-model transcription benchmark\n\n```text\n'
-            cat "$BENCHMARK_DIR/metrics.txt"
+            cat "$BENCHMARK_DIR/metrics.txt" "$BENCHMARK_DIR/quality.json"
             printf '```\n'
           } >> "$GITHUB_STEP_SUMMARY"

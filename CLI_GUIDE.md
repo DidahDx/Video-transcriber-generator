@@ -12,7 +12,7 @@ The launcher installs the locked dependencies and uses Python 3.12. It accepts t
 
 ## Generate a transcript
 
-Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. After downloading the model, local files can be transcribed offline. Set `HF_HUB_OFFLINE=1` to use cached model files without contacting Hugging Face.
+Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.
 
 Local audio:
 
@@ -32,21 +32,21 @@ Local file URL (encode spaces as `%20`):
 transcribe "file:///path/to/my%20recording.wav"
 ```
 
-YouTube audio transcription:
+Replace `VIDEO_ID` in these commands with the ID from your YouTube link.
 
 ```bash
-transcribe "https://www.youtube.com/watch?v=M403FJRHH34" --language en
+transcribe "https://www.youtube.com/watch?v=VIDEO_ID" --language en
 ```
 
 Retrieve an existing YouTube caption track with a separate command.
 
 ```bash
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --youtube-captions
+transcribe "https://www.youtube.com/watch?v=VIDEO_ID" --youtube-captions
 ```
 
 If captions are unavailable, the command exits with `YOUTUBE_CAPTIONS_UNAVAILABLE`. Omit `--youtube-captions` to run local audio recognition. Existing scripts may still pass `--audio-only` to request the default audio mode explicitly.
 
-For singing, use `--no-vad` to keep vocals that speech filtering can remove. See [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md).
+For singing, use `--song` to keep audio outside detected speech and give Whisper the preceding text as context within each inference window. If that produces repeated or invented phrases, try `--no-vad` on its own to keep the audio without carrying the previous text. [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md)
 
 Twitch completed recording:
 
@@ -75,7 +75,7 @@ The CLI prints the generated paths. By default, files go into `transcripts/`:
 | `NAME.srt` | Subtitles for editors/players |
 | `NAME.vtt` | WebVTT subtitles |
 
-`NAME` includes `transcript_`, the UTC run timestamp, source type, source ID/local filename, generation method, and a short unique run token. All four formats share it. Example: `transcript_20261212T140506Z_youtube_M403FJRHH34_audio-asr_r0123456789ab.json`. Methods are `youtube-captions`, `youtube-auto-captions`, `audio-asr` and `text-aligned`. See [filename and retrieval rules](docs/OUTPUT_NAMING.md).
+`NAME` includes `transcript_`, the UTC run timestamp, source type, source ID/local filename, generation method, and a short unique run token. All four formats share it. Example: `transcript_20261212T140506Z_youtube_VIDEO_ID_audio-asr_r0123456789ab.json`. Methods are `youtube-captions`, `youtube-auto-captions`, `audio-asr` and `text-aligned`. See [filename and retrieval rules](docs/OUTPUT_NAMING.md).
 
 Transcript timestamps keep the original media timeline, including silence. Caption runs preserve provider cue timing without fabricating word timestamps. Audio-ASR word times are estimates. English audio can use optional forced alignment. JSON records provenance, TXT shows a generation header, VTT includes a NOTE, and SRT identifies the method in its filename. Generated output folders and transcript files are Git-ignored.
 
@@ -98,11 +98,54 @@ transcribe "recording.wav" --name interview
 transcribe "video.mkv" --audio-stream 1
 ```
 
-The default model is `small` on CPU. Try `tiny` for a faster check or `large-v3` for a larger model that requires more memory/time. Accuracy depends on the recording.
+The default model is multilingual Whisper `medium` on CPU. Choose `small` or `tiny` for a lighter run, or `large-v3` when more time and memory are available. Accuracy depends on the recording.
+
+For low-frequency noise such as mic rumble or electrical hum, try `--reduce-rumble`. It applies an 80 Hz high-pass to the audio used for recognition and alignment. The original media and playback timeline remain intact. JSON records the filter and its signal statistics. The option is off by default and applies to audio jobs.
+
+```bash
+python3 start.py "recording.wav" --reduce-rumble
+```
+
+### Manage downloaded models
+
+The CLI and web app use the same cache, `.cache/models/` by default. Use `--model-dir PATH` on a command to select a different cache.
+
+```bash
+python3 start.py models list
+python3 start.py models check large-v3-turbo
+python3 start.py models download large-v3-turbo
+UV_OFFLINE=1 HF_HUB_OFFLINE=1 python3 start.py "recording.wav" --model large-v3-turbo
+python3 start.py models delete large-v3-turbo
+```
+
+`check` reads local free space, memory when available, and CUDA availability with `--device cuda`. Hardware estimates are advisory. Downloads check the Hub's file sizes against free disk space and show bytes and transfer speed on stderr. Use `--model-revision COMMIT` on download and transcription to select the same exact Hub commit.
+
+All four commands support `--json` for results. `download` also supports `--progress json` for progress events on stderr. `delete` asks for confirmation in an interactive terminal. Pass `--yes` to confirm from a script. Delete removes the named Hub model's revisions from the selected cache. Run it after jobs using that model have finished.
+
+The web **Song** option corresponds to `--song`. For playback and subtitle review outside the browser, use the CLI's timestamped SRT or WebVTT export in a compatible media player.
+
+### Find the matching web controls
+
+Core changes are available through both interfaces. For the same source and settings, they use the same local processing rules, model revisions, timestamps, and export formats.
+
+| CLI option or command | Matching web control |
+| --- | --- |
+| `--model`, `--model-revision`, and `models list/check/download/delete` | **Settings → Language and model** and **Manage models** |
+| `--song` | **Song** |
+| `--no-vad` | **Keep audio outside detected speech** under **Audio and timing** for speech |
+| `--reduce-rumble` | **Reduce rumble** under **Audio and timing** |
+| `--youtube-captions` | **Use existing captions** for a YouTube link |
+| `--align` | **Refine English word timings** under **Audio and timing** |
+| `--align-text` and `--alignment-anchors` | **Align lyrics I already have**, with reference and optional anchors in **Audio and timing** |
+| `--formats`, `verify-exports`, and `reexport` | **Export files** and **Saved results** |
+
+The browser has its own local path and session restrictions. See [the web interface guide](docs/WEB_GUIDE.md#equivalent-cli-options).
 
 ## Forced alignment and subtitle checks
 
 Use `--align` to refine Whisper's English word timestamps. Use `--align-text` when you already have the English lyrics or transcript, with one cue per nonempty UTF-8 line.
+
+Supplied lyrics keep their original wording, including small numbers. The aligner expands simple numbers for acoustic matching and keeps lines untimed when the evidence is weak.
 
 ```bash
 python3 start.py "recording.mp4" --align --language en
@@ -115,6 +158,23 @@ Refinement preserves the spoken transcript and keeps Whisper timings for segment
 
 The JSON field `subtitle_quality` reports readability issues by cue number, including reading speed above 20 characters per second, more than two lines, lines longer than 42 characters, and display time below 0.8 seconds. A warning points to the report when cues are flagged. These checks do not retime the exports. See [alignment validation](docs/VALIDATION.md#local-forced-alignment-and-subtitle-checks).
 
+### Songs and mixed-language speech
+
+Use `--alignment-anchors` with `--align-text` to guide a known-text alignment. Each entry in the JSON array gives the one-based nonblank lyric line and its approximate position in original playback seconds. With start-only anchors the local aligner searches between consecutive anchors, and it can leave lines untimed.
+
+```json
+[{"line": 1, "start_seconds": 5.0}, {"line": 7, "start_seconds": 27.5}]
+```
+
+For manually reviewed subtitle timing, supply `end_seconds` for every listed line. This writes those exact ranges as cues, leaves unlisted lines in the transcript without timing, and skips acoustic model inference. Use increasing, nonoverlapping ranges in either mode. Save private lyric and anchor inputs under the ignored `imports/` folder.
+
+```bash
+python3 start.py "song.wav" --align-text imports/lyrics.txt --alignment-anchors imports/anchors.json
+python3 start.py "conversation.wav" --mixed-language
+```
+
+`--mixed-language` enables experimental language redetection during local recognition. Use it on audio with language switches and compare with the default on your recordings. A single output language remains the primary detected language, and individual word language labels are unavailable.
+
 ## Long recordings and clip ranges
 
 Recognition uses one model and processes at most 120 seconds of audio per core window, with up to two extra seconds of context on each side. Lower `--window-seconds` within the 10–120 second range if you need smaller inference buffers.
@@ -125,6 +185,8 @@ python3 start.py "recording.mp4" --start-seconds 120 --end-seconds 180
 ```
 
 Clip ranges use the original playback clock. A clip beginning at 120 seconds still has timestamps near 120 seconds in every export. Either end can be omitted. The CLI still reads and prepares the source in full. A range limits recognition work. When available, JSON records the actual range and the number of inference windows. If adjacent windows share VAD context, the exact total duration retained after filtering may be unavailable.
+
+For explicit clip ranges, JSON includes `audio.selected_signal` with levels and silence for the selected samples. The top-level audio measurements retain their whole-track scope. Selected-range low-level duration is measured using one-second blocks and can include a shorter final block.
 
 ## Progress and stopping
 
@@ -172,6 +234,15 @@ HF_HUB_OFFLINE=1 python3 start.py "recording.wav" --model small \
   --model-revision 536b0662742c02347bc0e980a01041f333bce120 --formats json,srt
 ```
 
+### Verify or render saved transcripts offline
+
+```bash
+python3 start.py verify-exports "transcripts/run.manifest" --formats txt,json,srt,vtt
+python3 start.py reexport "transcripts/run.json" --formats srt,vtt
+```
+
+Verification prints JSON on success and returns a nonzero exit code for missing or changed files. Pass `--formats` when you require a particular complete set. Re-export supports transcript schemas 1.3 through 1.5 and records the original run ID in the new bundle. It does not load media or models. Refer to the [transcript JSON Schema](docs/schemas/transcript-1.5.schema.json) and [manifest JSON Schema](docs/schemas/export-manifest-1.0.schema.json). Use the verification command for checksum and filename checks across files.
+
 ## Common fixes
 
 | Error | What to do |
@@ -191,7 +262,7 @@ HF_HUB_OFFLINE=1 python3 start.py "recording.wav" --model small \
 | `NETWORK_BLOCKED` | Use a public URL; for your own trusted local server, add `--allow-private-network`. |
 | `AUDIO_RANGE_INVALID` | Choose start and end times within the source duration. |
 | No speech detected | Check the audio track and try specifying `--language`. |
-| The speech filter retained no audio | If the source has singing or speech over music, retry with `--no-vad`. |
+| The speech filter retained no audio | For singing, retry with `--song`. For speech over music, try `--no-vad`. |
 
 For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Shorter inference windows can reduce memory pressure. The prepared audio and generated text still scale with recording length. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
 
@@ -218,7 +289,7 @@ curl -fsSL https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples
 uv run --locked transcribe imports/sample.wav --language en
 ```
 
-The first audio run downloads the default Whisper `small` weights into `.cache/models/`. The environment, model cache, and generated outputs are created as needed. Git ignores these folders, imported media, credentials, and private reference fixtures.
+The first audio run downloads the default Whisper `medium` weights into `.cache/models/` if the model is missing. The environment, model cache, and generated outputs are created as needed. Git ignores these folders, imported media, credentials, and private reference fixtures.
 
 ### Run offline after the first transcription
 

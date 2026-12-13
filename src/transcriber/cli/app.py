@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 from transcriber.cli.bootstrap import prepare_runtime
 from transcriber.cli.parser import parse_arguments
 from transcriber.diagnostics.messages import (
@@ -10,8 +12,19 @@ from transcriber.diagnostics.messages import (
 )
 from transcriber.errors import TranscriptionError
 
+MODELS_COMMAND = "models"
+
 
 def main(argv: list[str] | None = None) -> int:
+    from transcriber.cli.saved_results import SAVED_RESULT_COMMANDS, run_saved_result
+
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == MODELS_COMMAND:
+        from transcriber.cli.model_commands import run_model_command
+
+        return run_model_command(argv[1:])
+    if argv and argv[0] in SAVED_RESULT_COMMANDS:
+        return run_saved_result(argv[0], argv[1:])
     args = parse_arguments(argv)
     from transcriber.cli.presentation import show_error, show_result
     from transcriber.feedback.reporter import ProgressReporter
@@ -24,8 +37,6 @@ def main(argv: list[str] | None = None) -> int:
         show_result(result, reporter)
         return 0
     except KeyboardInterrupt:
-        import sys
-
         print(
             "Cancelled. Temporary media removed. Any existing output files were left in place.",
             file=sys.stderr,

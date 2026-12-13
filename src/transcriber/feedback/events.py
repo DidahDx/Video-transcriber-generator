@@ -13,6 +13,7 @@ class ProgressEvent:
     unit: str | None = None
     rate_per_second: float | None = None
     total_is_estimate: bool = False
+    transferred_bytes: int | None = None
 
     def to_dict(self, elapsed: float) -> dict:
         return {
@@ -34,4 +35,5 @@ class Feedback(Protocol):
         unit: str | None = None,
         rate_per_second: float | None = None,
         total_is_estimate: bool = False,
+        transferred_bytes: int | None = None,
     ) -> None: ...

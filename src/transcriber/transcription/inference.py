@@ -63,7 +63,8 @@ def recognize_window(model, samples, window: InferenceWindow, settings, language
         word_timestamps=True,
         vad_filter=settings.vad,
         vad_parameters={"min_silence_duration_ms": VAD_MIN_SILENCE_MS} if settings.vad else None,
-        condition_on_previous_text=False,
+        condition_on_previous_text=settings.song,
+        multilingual=settings.mixed_language,
         initial_prompt=settings.initial_prompt,
     )
     segments = []
@@ -93,17 +94,17 @@ def recognize_windows(
         samples = read_prepared_samples(audio, window.context.start, window.context.end)
         if np.any(samples):
             if model is None:
-                progress.update(
-                    "loading_model", f"Loading model {settings.model}; first use downloads weights…"
-                )
-                model, provenance = load_model(settings)
+                progress.update("loading_model", "Checking the selected speech model…")
+                model, provenance = load_model(settings, progress)
                 metadata.update(
                     device=model.model.device,
                     compute_type=model.model.compute_type,
                     model_provenance=provenance,
                     vad_provenance=vad_provenance() if settings.vad else None,
                 )
-            language = settings.language or (result.language if result.segments else None)
+            language = settings.language
+            if not settings.mixed_language and result.segments:
+                language = language or result.language
             progress.update(
                 "transcribing",
                 "Transcribing audio windows…",

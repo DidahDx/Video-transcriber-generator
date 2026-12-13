@@ -1,0 +1,60 @@
+# Use the browser interface
+
+Use the [beginner setup guide](WEB_SETUP.md) to install and launch the site on macOS, Linux, or Windows. Open the printed address in your browser. Press **Ctrl+C** in the launcher window to stop the service.
+
+The manual launch command in that guide also accepts options such as `--port 8766`. Add options at the end of the command. If you already have Python and uv on your PATH, you can also launch with `python3 start_web.py` on macOS/Linux or `py start_web.py` on Windows.
+
+## Transcribe
+
+- **File** accepts a local audio or video file. Choose the file or drop it on the upload box.
+- **Link** accepts a YouTube or Twitch recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
+- **Local path** reads an existing file from `imports/` directly. To change that folder, use `python3 start_web.py --media-root "/path/to/media"`.
+- Choose **Song** for singing or music videos. It turns off speech filtering and gives Whisper the preceding text as context within each inference window. If you have a lyric sheet, **Align lyrics I already have** preserves its wording. Lines the audio cannot support with confident timing stay untimed.
+- Select one or more formats. Pick **SRT** alone if you only need video subtitles. The completion manifest accompanies every export set.
+- Leave settings at the defaults or expand **Settings** to change model and language, audio and timing, exports, or limits and diagnostics. The model cache, export and temporary folders can each use a subfolder under their respective project directory.
+- For mic rumble or electrical hum, enable **Settings → Audio and timing → Reduce rumble**. Recognition and alignment use filtered audio, while the waveform and playback use the original analyzed track on the same timeline. The preset is off by default.
+- Under **Settings → Language and model → Recognition model**, choose a suggested Whisper model or enter a compatible Hugging Face model ID or approved local model cache path. Leave the field blank to use the default multilingual Whisper `medium` model.
+- If the selected model needs weights, the first job downloads them automatically. In **Transcript preview**, you can follow the model data ready, the file size as it becomes available, the bytes transferred, and the measured transfer speed. Later jobs reuse cached model files.
+- Expand **Manage models** to see downloaded Hub models in the selected cache, choose **Use** to select one, or **Delete** to remove its cached revisions after confirming. Choose **Check and download model** to add the selected model without transcribing a recording. Models copied into the cache manually can still be entered by path.
+- **Check this computer** reads free disk space, system memory where the operating system reports it, and CUDA availability if selected. The local server performs the check without an OS permission prompt or sending specs to a third party. Storage is checked again against Hub file sizes before a new download. Memory estimates are advisory because the runtime settings and recording affect actual usage.
+
+## Download once and transcribe offline
+
+1. While connected, launch the app normally. Select a model under **Settings → Language and model**, then choose **Manage models → Check and download model**. Starting a transcription with an uncached model also downloads it.
+2. Once the model appears under **Downloaded models**, you can disconnect and transcribe a local file with that model. Use the same model cache folder and revision. The app checks its cache first, so the same server can keep running after you disconnect.
+
+After setup, you can [explicitly disable online model checks](WEB_SETUP.md#launch-with-model-downloads-disabled). For a custom local model, keep its tokenizer with the converted weights. Remote media still needs a connection.
+
+The same model cache is available from the [CLI model commands](../CLI_GUIDE.md#manage-downloaded-models).
+
+## Equivalent CLI options
+
+Core changes are available through both interfaces. Use the CLI for scripts and repeated runs with the same processing settings.
+
+| Web control | CLI equivalent |
+| --- | --- |
+| **Recognition model** and **Manage models** | `--model`, `--model-revision`, and `python3 start.py models --help` |
+| **Song** | `--song` |
+| **Reduce rumble** | `--reduce-rumble` |
+| **Use existing captions** | `--youtube-captions` |
+| **Refine English word timings** | `--align` |
+| **Align lyrics I already have** | `--align-text` and optional `--alignment-anchors` |
+| **Export files** and **Saved results** | `--formats`, `verify-exports`, and `reexport` |
+
+Transcript highlighting and audio playback are browser controls. The CLI provides the timed transcript as SRT or WebVTT for use in compatible media players. See [the matching CLI commands](../CLI_GUIDE.md#find-the-matching-web-controls).
+
+## Follow and review a job
+
+For a completed audio transcription, select **Play audio** in **Transcript preview**. The colored waveform shows peaks from the analyzed audio, and the playhead and current transcript line follow playback. Click or drag on the waveform, or select a transcript timestamp, to jump to that point. With the waveform focused, the arrow keys move five seconds at a time. The audio uses the selected track and original timeline, including when you requested a time range. The local server retains up to 512 MiB of prepared audio per job in temporary storage until the job is removed or the server shuts down. Caption-only results use the platform's transcript and have no analyzed audio to play.
+
+The selected file and current stage appear in **Transcript preview** on the same page. Source and settings are locked while the job is preparing, running, or stopping. Choose **Stop** to cancel. When the job completes, fails, or finishes cancelling, the input form becomes available again with your choices filled in. The completed preview and downloads stay visible until you submit another job. Choose **Start a new transcription** to clear the input form. A refresh reconnects to the job while the server is running. Completed exports remain in `transcripts/` after the server closes.
+
+Search the transcript or download the selected formats. The waveform and playback remain available on reload while the completed job and its audio are retained by the local server. Use **Saved results** to verify a manifest with its companion files or re-export from transcript JSON without running audio inference.
+
+Each launcher session uses the server code that was loaded when it started. If an older session reports that it cannot open saved audio, keep that session open while recovering the result. Start a fresh launcher session for new jobs to use the current playback code.
+
+## Local server boundary
+
+The launcher binds to loopback, recognizes the printed host, and checks requests for the local browser session. Uploads go to temporary storage and are bounded by a 2 GiB browser upload ceiling and the selected lower input limit. One transcription worker runs at a time. Keep the service on the machine where you want transcription to run.
+
+Trusted private-network direct URLs require both `python3 start_web.py --allow-private-network` and the per-job setting. Browser path selection is scoped to the approved media folder. For public hosting, see [the security boundary](SECURITY.md).

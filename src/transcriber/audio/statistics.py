@@ -18,6 +18,10 @@ def decibels(value: float) -> float | None:
     return round(DECIBEL_MULTIPLIER * math.log10(value), DECIBEL_ROUND_DIGITS) if value else None
 
 
+def analysis_signal(audio: dict) -> dict:
+    return audio.get("selected_signal") or audio.get("enhancement", {}).get("signal", audio)
+
+
 @dataclass
 class SignalStatistics:
     samples: int = 0

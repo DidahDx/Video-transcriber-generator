@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Video Transcriber</title>
+  <link rel="stylesheet" href="/static/fonts.css">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Video Transcriber</a>
+    <nav aria-label="Main navigation">
+      <a href="/" data-nav>Transcribe</a><a href="/saved" data-nav>Saved results</a><a href="/guide" data-nav>Guide</a>
+    </nav>
+  </header>
+  <main id="main" class="shell" tabindex="-1">
+    <section id="start" class="surface" hidden>
+      <div class="intro hero">
+        <h1>Transcribe video<br><span>or audio</span></h1>
+        <p>Get a timestamped transcript from a file or a link. Speech is recognized on this computer.</p>
+        <div id="ribbon" class="ribbon" aria-hidden="true"></div>
+      </div>
+      <div class="workspace">
+        <form id="transcribe" class="panel" novalidate>
+          <fieldset id="transcribe-inputs" class="form-controls" aria-label="Transcription settings">
+          <fieldset class="source-type">
+            <legend>Source</legend>
+            <div class="switch">
+              <label><input type="radio" name="mode" value="file" checked>File</label>
+              <label><input type="radio" name="mode" value="link">Link</label>
+              <label><input type="radio" name="mode" value="path">Local path</label>
+            </div>
+          </fieldset>
+          <div id="file-source" class="source-box drop">
+            <label for="media">Audio or video file</label>
+            <input id="media" type="file" accept="audio/*,video/*,.mkv,.ts,.m4a,.flac,.opus,.wma,.aiff">
+            <p id="file-hint" class="hint">Choose a file or drop it here. Maximum upload __MAX_UPLOAD_LABEL__.</p>
+          </div>
+          <div id="link-source" class="source-box" hidden>
+            <label for="url">Video or audio link</label>
+            <input id="url" type="url" placeholder="https://…" spellcheck="false">
+            <p class="hint">Use a YouTube or Twitch recording, or a direct link to a media file.</p>
+            <fieldset id="youtube-method" hidden>
+              <legend>YouTube source method</legend>
+              <label class="check"><input type="radio" name="youtube_method" value="audio" checked>Transcribe audio</label>
+              <label class="check"><input type="radio" name="youtube_method" value="captions">Use existing captions</label>
+              <p class="hint">Existing captions use YouTube’s text and may be inaccurate.</p>
+            </fieldset>
+            <label class="check"><input type="checkbox" name="direct_url">Treat as a direct media download</label>
+            <p class="hint">Useful for a media URL that has no filename extension.</p>
+          </div>
+          <div id="path-source" class="source-box" hidden>
+            <label for="local-path">Path inside the local media folder</label>
+            <input id="local-path" type="text" placeholder="recording.wav" spellcheck="false">
+            <p class="hint">Files can be read directly from <code id="media-root">imports/</code>.</p>
+          </div>
+          <fieldset id="audio-kind">
+            <legend>Audio type</legend>
+            <div class="switch">
+              <label><input type="radio" name="audio_kind" value="speech"
+                            aria-describedby="speech-hint" checked>Speech</label>
+              <label><input type="radio" name="audio_kind" value="song"
+                            aria-describedby="song-hint">Song</label>
+            </div>
+            <p id="speech-hint" class="hint preset-help">For interviews, conversations and spoken video.</p>
+            <div id="song-help" class="preset-help" hidden>
+              <p id="song-hint" class="hint">Keeps audio outside detected speech. Lyrics can still be missed or misheard over music.</p>
+              <p id="song-legacy-hint" class="hint" hidden>This older server can keep vocals outside detected speech. Use the updated server for the Song profile with lyric context.</p>
+              <button type="button" class="text-action" id="known-lyrics">Align lyrics I already have</button>
+            </div>
+          </fieldset>
+          <fieldset class="format-set" id="transcribe-formats">
+            <legend>Export files</legend>
+            <p class="hint">Choose one format or any combination.</p>
+          </fieldset>
+          <p id="form-error" class="error" role="alert" hidden></p>
+          <div class="action-row">
+            <button class="primary" type="submit">Transcribe</button>
+            <p id="selection" class="hint">Local recognition · Automatic language</p>
+          </div>
+          <details class="settings" id="settings">
+            <summary>Settings <span>Language, audio, exports and diagnostics</span></summary>
+            <div id="setting-groups"></div>
+            <button type="reset" class="secondary">Reset to defaults</button>
+          </details>
+          </fieldset>
+        </form>
+        <aside id="preview-panel" class="preview" aria-labelledby="preview-title">
+          <div class="preview-top"><h2 id="preview-title">Transcript preview</h2><span id="example-badge">Example</span></div>
+          <div id="example-preview">
+          <div class="signal" aria-hidden="true"><div id="waveform" class="waveform"></div>
+            <div class="scale"><span>00:00</span><span>00:06</span><span>00:12</span></div>
+          </div>
+          <div class="example-cue"><time>00:02</time><span>Let’s check how the room sounds.</span></div>
+          <div class="example-cue"><time>00:06</time><span>The microphone is a little closer now.</span></div>
+          <div class="example-cue"><time>00:11</time><span>I’ll mark that spot for the edit.</span></div>
+          <p class="hint">Timestamps follow the original recording, even when you transcribe a clip.</p>
+          </div>
+          <div id="inline-job"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="saved" class="surface" hidden>
+      <div class="intro"><h1>Saved results</h1><p>Check a finished bundle or make new subtitle files from a saved transcript.</p></div>
+      <div class="saved-grid">
+        <form id="verify" class="panel">
+          <h2>Verify export bundle</h2>
+          <p class="hint">Choose the .manifest file together with all the export files it lists.</p>
+          <label for="bundle">Manifest and companion files</label>
+          <input id="bundle" type="file" multiple accept=".manifest,.txt,.json,.srt,.vtt" required>
+          <details><summary>Expected file types <span>Optional</span></summary><fieldset id="verify-formats"><legend>Required set</legend></fieldset></details>
+          <p class="error" role="alert" hidden></p>
+          <button type="submit" class="primary">Verify files</button>
+        </form>
+        <form id="reexport" class="panel">
+          <h2>Re-export transcript</h2>
+          <p class="hint">Create a new export bundle from the original JSON and its saved timestamps.</p>
+          <label for="saved-json">Transcript JSON</label>
+          <input id="saved-json" type="file" accept=".json" required>
+          <fieldset id="reexport-formats"><legend>Export files</legend></fieldset>
+          <details><summary>Output settings <span>Optional</span></summary><div id="reexport-settings"></div></details>
+          <p class="error" role="alert" hidden></p>
+          <button type="submit" class="primary">Re-export</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="guide" class="surface" hidden>
+      <div class="intro"><h1>Guide</h1><p>Choose the right source, settings and output for your recording.</p></div>
+      <div class="guide-content panel">
+        <h2>Start with a file or link</h2>
+        <p>Choose a local audio or video file, or paste a YouTube, Twitch or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
+        <p>For YouTube, audio recognition is the default. Use existing captions when you want the platform’s text and timing.</p>
+        <h2>Choose what to download</h2>
+        <dl><dt>TXT</dt><dd>Readable transcript with timestamps.</dd><dt>JSON</dt><dd>Structured timing, model information and speech outcome.</dd><dt>SRT</dt><dd>Subtitles for editors and media players.</dd><dt>WebVTT</dt><dd>Captions for web video.</dd><dt>Manifest</dt><dd>A checksummed record of the complete export set.</dd></dl>
+        <h2>Adjust recognition or timing</h2>
+        <p>Use Automatic language for most recordings. Redetect language during the recording is experimental and helps you evaluate clips that switch languages.</p>
+        <p>Choose Song for singing over music. It turns off speech filtering so the recognizer keeps more vocals. You can override the filter in Audio and timing. Refine English word times when you need tighter cues. To keep known English lyrics or script text, choose Align supplied text and add the text as a file. Sections can use approximate anchors or reviewed time ranges. Lines without reliable timing stay untimed.</p>
+        <p>Choose start and end times in seconds to transcribe a clip. Exported timestamps keep the original recording’s clock.</p>
+        <h2>Check or reuse an earlier result</h2>
+        <p>Open <a href="/saved">Saved results</a> to verify a manifest and its files, or to regenerate selected formats from a transcript JSON without transcribing the media again.</p>
+        <h2>If it stops or finds no speech</h2>
+        <p>Follow the recovery action next to the error. With no speech, you can still download the completed exports. Check the chosen audio track, the selected time range and speech filtering before retrying.</p>
+        <p id="version" class="hint"></p>
+      </div>
+    </section>
+
+    <section id="job" class="surface" hidden>
+      <div class="intro job-intro">
+        <h2 id="job-title" aria-level="1" tabindex="-1">Preparing your job</h2>
+        <p id="job-source" class="technical"></p>
+      </div>
+      <div id="player" hidden></div>
+      <div id="job-running" class="job-content panel">
+        <p id="stage" role="status" class="stage">Preparing your job</p>
+        <progress id="progress" aria-label="Current stage progress" hidden></progress>
+        <p id="metrics" class="technical"></p>
+        <p id="model-download-summary" class="technical"></p>
+        <div class="action-row"><button id="cancel" class="secondary" type="button">Stop</button><span id="elapsed" class="hint"></span></div>
+        <details id="diagnostics"><summary>Progress details</summary><pre id="event-log"></pre></details>
+      </div>
+      <div id="job-error" class="job-content panel" hidden>
+        <p class="error" id="failure-message"></p><p class="hint" id="failure-action"></p>
+        <pre id="error-data" hidden></pre>
+        <div class="action-row">
+          <button type="button" class="primary" id="retry-new">Start a new transcription</button>
+          <button type="button" class="secondary" id="edit">Edit settings</button>
+        </div>
+      </div>
+      <div id="job-result" class="workspace result-workspace" hidden>
+        <div class="panel transcript-panel">
+          <p id="outcome"></p>
+          <p id="playback-note" class="hint" role="status" hidden></p>
+          <div id="transcript-tools" hidden>
+            <label for="transcript-search">Find in transcript</label>
+            <input id="transcript-search" type="search" placeholder="Search words or phrases">
+          </div>
+          <ol id="transcript-lines"></ol>
+          <button class="secondary" id="more-lines" type="button" hidden>Show more</button>
+        </div>
+        <aside class="preview">
+          <h2 id="result-heading">Exports</h2>
+          <p id="result-meta" class="hint"></p>
+          <div id="downloads"></div>
+          <ul id="warnings" class="warning-list" hidden></ul>
+          <button type="button" class="secondary" id="another">Start a new transcription</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <template id="waveform-player-template">
+    <section class="waveform-player" aria-label="Audio playback">
+      <div class="waveform-seek">
+        <div class="waveform" aria-hidden="true"></div>
+        <span class="waveform-playhead" aria-hidden="true"></span>
+        <input class="waveform-slider" type="range" min="0" max="1" step="any" value="0"
+          aria-label="Playback position" disabled>
+      </div>
+      <div class="scale" aria-hidden="true">
+        <span data-elapsed>00:00</span><span data-midpoint>--:--</span><span data-duration>--:--</span>
+      </div>
+      <div class="waveform-controls">
+        <button class="waveform-play" type="button" disabled>Play audio</button>
+        <button class="waveform-mute" type="button">Mute</button>
+        <label class="waveform-speed">Speed
+          <select aria-label="Playback speed">
+            <option value="0.75">0.75×</option><option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+          </select>
+        </label>
+      </div>
+      <p class="waveform-message" role="status" hidden></p>
+    </section>
+  </template>
+  <template id="model-manager-template">
+    <details id="model-manager">
+      <summary>Manage models</summary>
+      <p class="hint">Select a recognition model above or enter a compatible Hub ID. Checking this computer reads available storage, total memory where supported, and CUDA availability for a CUDA job.</p>
+      <div class="action-row">
+        <button class="secondary" id="check-model" type="button">Check this computer</button>
+        <button class="secondary" id="download-model" type="button">Check and download model</button>
+      </div>
+      <p class="hint" id="model-manager-status" role="status"></p>
+      <h3>Downloaded models</h3>
+      <ul id="cached-models" class="model-list"></ul>
+    </details>
+  </template>
+</body>
+</html>

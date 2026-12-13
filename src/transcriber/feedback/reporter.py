@@ -16,13 +16,14 @@ from transcriber.feedback.terminal import TerminalProgress
 
 
 class ProgressReporter:
-    def __init__(self, mode: str, stream=None):
+    def __init__(self, mode: str, stream=None, *, update_interval=PLAIN_UPDATE_INTERVAL_SECONDS):
         self.stream = stream if stream is not None else sys.stderr
         self.mode = ("terminal" if self.stream.isatty() else "plain") if mode == "auto" else mode
         self.terminal = TerminalProgress(self.stream) if self.mode == "terminal" else None
         self.started = time.monotonic()
         self.last_emitted = self.started
         self.current = None
+        self.update_interval = update_interval
         self.lock = threading.RLock()
         self.stopped = threading.Event()
         self.heartbeat = None
@@ -54,6 +55,7 @@ class ProgressReporter:
         unit=None,
         rate_per_second=None,
         total_is_estimate=False,
+        transferred_bytes=None,
     ):
         event = ProgressEvent(
             stage,
@@ -63,6 +65,7 @@ class ProgressReporter:
             unit,
             measured_rate(rate_per_second),
             total_is_estimate,
+            transferred_bytes,
         )
         with self.lock:
             changed = (
@@ -72,7 +75,7 @@ class ProgressReporter:
             )
             self.current = event
             now = time.monotonic()
-            if self.terminal or changed or now - self.last_emitted >= PLAIN_UPDATE_INTERVAL_SECONDS:
+            if self.terminal or changed or now - self.last_emitted >= self.update_interval:
                 self._emit(event, now)
 
     def _emit(self, event: ProgressEvent, now: float):

@@ -19,14 +19,25 @@ Each run started a new CLI process. Model weights were already cached. The audio
 - With four inference threads, one OS sample during recognition listed 21 threads in the process. The CLI reported cancellation in 1.28 seconds after SIGINT in that run, exited with status 130 and removed temporary media before producing exports. Native operations can delay execution of Python's signal handler. [Python signals and threads](https://docs.python.org/3.12/library/signal.html#signals-and-threads)
 - In separate processes the installed feature extractor alone peaked at 69 MiB (11 s), 136 MiB (66 s), and 440 MiB (300 s) for synthetic float32 input with no VAD. These are process peaks that include library imports. They characterize feature extraction and do not predict peak RSS for a full transcription.
 
-Use the public recording in [the CLI guide](../CLI_GUIDE.md#try-the-public-sample). After downloading the default model and setting up the environment, repeat this on macOS from the project directory. Change the input and `--cpu-threads` for the sweep. Use GNU `time -v` on Linux and account for the platform-specific RSS units.
+Use the public recording from the CLI guide and cache Whisper `small` to reproduce these historical runs. Change the input and `--cpu-threads` for the sweep. Use GNU `time -v` on Linux and account for the platform-specific RSS units. [CLI sample](../CLI_GUIDE.md#try-the-public-sample)
 
 ```bash
 HF_HUB_OFFLINE=1 /usr/bin/time -l .venv/bin/transcribe \
-  imports/sample.wav --language en --cpu-threads 4 --progress json --formats json
+  imports/sample.wav --model small --language en --cpu-threads 4 --progress json --formats json
 ```
 
 When comparing revisions, generate the repeated clip by concatenating six copies of the sample's PCM frames at the original format. Report the median and range over multiple fresh processes. Track startup and first segment separately from wall time, CPU time, peak RSS, temporary disk, cancellation latency, transcript word error rate (WER), and timestamp drift. Keep the model, input, VAD, beam size, and export formats fixed per comparison. Also benchmark real dialogue, noisy speech, singing, and long VODs with delayed starts, silence, and track offsets.
+
+## Multi-hour sparse-speech benchmark
+
+Run with the checksummed public clip and cached Whisper small weights.
+
+```bash
+uv run --locked python -m tests.reference_audio.long_recording imports/sample.wav --hours 1
+uv run --locked python -m tests.reference_audio.long_recording imports/sample.wav --hours 4
+```
+
+The benchmark inserts the same 11-second speech clip three times, including across a nominal window boundary, and validates output visibility, manifest checksums, playback offsets and work-directory cleanup. It reports whole-job time, child peak RSS and a sampled temporary WAV disk peak. On the development Apple Silicon Mac, the one- and four-hour runs took 10.09 and 15.51 seconds, used about 964 and 1,062 MiB peak RSS, and wrote about 110 and 439 MiB of prepared audio. Both runs found all three utterances and had two word errors in the final excerpt. An independent one-hour run returned exit code 130 about 0.12 seconds after SIGINT during transcription, and cleanup left no temporary media or completion manifest. These are sparse-speech measurements. Sustained conversation, GPU behavior and restart checkpoints need separate work.
 
 ## Baseline execution model and limitations
 

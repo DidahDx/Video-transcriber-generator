@@ -4,9 +4,13 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from faster_whisper.utils import download_model
+from huggingface_hub import constants as hub_constants
+from huggingface_hub.errors import HfHubHTTPError, LocalEntryNotFoundError
 
+from transcriber.diagnostics.messages import MODEL_DOWNLOAD_FAILED, MODEL_FAILED, MODEL_OFFLINE
+from transcriber.errors import TranscriptionError
 from transcriber.transcription.constants import MODEL_COMMIT_LENGTH
+from transcriber.transcription.model_download import download_with_progress
 from transcriber.transcription.settings import RecognitionSettings
 
 COMMIT_PATTERN = re.compile(rf"[a-fA-F0-9]{{{MODEL_COMMIT_LENGTH}}}")
@@ -38,17 +42,24 @@ def local_model_source(directory: Path) -> ModelSource:
     )
 
 
-def resolve_model_source(settings: RecognitionSettings) -> ModelSource:
+def resolve_model_source(settings: RecognitionSettings, progress=None) -> ModelSource:
     directory = Path(settings.model)
     if directory.is_dir():
         if settings.model_revision is not None:
             raise ValueError("A Hub revision cannot be applied to a local directory.")
         return local_model_source(directory)
-    snapshot = Path(
-        download_model(
-            settings.model, cache_dir=str(settings.model_dir), revision=settings.model_revision
+    options = {"cache_dir": str(settings.model_dir), "revision": settings.model_revision}
+    try:
+        snapshot = Path(
+            download_with_progress(
+                settings.model, progress, (*MODEL_FILES, VOCABULARY_PATTERN), **options
+            )
         )
-    )
+    except LocalEntryNotFoundError as exc:
+        message = MODEL_OFFLINE if hub_constants.HF_HUB_OFFLINE else MODEL_DOWNLOAD_FAILED
+        raise TranscriptionError(message) from exc
+    except HfHubHTTPError as exc:
+        raise TranscriptionError(MODEL_DOWNLOAD_FAILED) from exc
     if settings.model_revision is not None and snapshot.name != settings.model_revision:
         raise ValueError("The resolved snapshot does not match the requested revision.")
     repository = snapshot.parent.parent.name
@@ -66,3 +77,13 @@ def resolve_model_source(settings: RecognitionSettings) -> ModelSource:
             "revision": snapshot.name,
         },
     )
+
+
+def prefetch_model(settings: RecognitionSettings, progress) -> ModelSource:
+    progress.update("loading_model", "Checking the selected speech model…")
+    try:
+        return resolve_model_source(settings, progress)
+    except TranscriptionError:
+        raise
+    except Exception as exc:
+        raise TranscriptionError(MODEL_FAILED) from exc

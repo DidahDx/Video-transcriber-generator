@@ -12,6 +12,7 @@ from transcriber.alignment.constants import (
     STRIDE_SAMPLES,
 )
 from transcriber.alignment.ctc import token_spans
+from transcriber.alignment.spoken_numbers import expand_spoken_numbers
 from transcriber.audio.constants import SAMPLE_RATE
 from transcriber.diagnostics.messages import ALIGNMENT_TEXT_INVALID
 from transcriber.errors import TranscriptionError
@@ -66,7 +67,7 @@ def read_reference(path: Path) -> ReferenceText:
 
 def encode_word(word: str, vocab: dict[str, int]) -> list[int]:
     tokens = []
-    for character in word.replace("’", "'"):
+    for character in expand_spoken_numbers(word.replace("’", "'")):
         if character == "'" or character.isalpha():
             index = vocab.get(character.upper())
             if index is None:

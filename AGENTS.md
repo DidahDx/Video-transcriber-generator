@@ -4,6 +4,16 @@ These instructions apply to the entire repository. The user requested feature-ba
 
 ## Product scope
 
+### Core changes apply to both interfaces
+
+- Implement every new or changed core capability through both the CLI and the web app in the same change. Core capabilities include media ingestion, audio preparation, speech recognition, alignment, timestamp generation, model and cache management, export formats, and export verification.
+- Put shared processing rules, defaults, validation, and result metadata in the feature package that owns them. Have both entry points call the same behavior. Keep argument parsing, HTTP request handling, terminal output, and browser rendering in their respective interface layers.
+- Give equivalent inputs and settings the same core outcome, including offline and cache behavior, recognition settings, timestamp semantics, output integrity, and domain error codes. Preserve interface-specific access controls and represent errors with appropriate exit codes or HTTP responses.
+- Verify each changed core operation through the public CLI and web entry points. Cover a representative successful result and the relevant failure, cancellation, or offline case. Use feature-level tests for processing rules and entry-point tests for argument or request mapping.
+- Update both [the CLI guide](CLI_GUIDE.md) and [the web guide](docs/WEB_GUIDE.md) with the corresponding commands or controls. Browser playback highlighting, drag-and-drop, and terminal formatting belong to their respective interfaces. If the user explicitly requests a core change in one interface only, document that scope and the counterpart still needed.
+
+These rules apply the ports and adapters pattern and behavior-focused testing to this repository. [Alistair Cockburn’s original architecture article](https://alistair.cockburn.us/hexagonal-architecture), [AWS design guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/hexagonal-architecture.html), [Google guidance on testing behavior](https://testing.googleblog.com/2014/04/testing-on-toilet-test-behaviors-not.html)
+
 ### Local inference and user costs
 
 - Use Codex for development. The application must run transcription and any future lyric alignment locally with offline-capable models. Keep audio and supplied lyrics on the user's device during inference.
@@ -21,11 +31,11 @@ Google's [10 December 2026 announcement](https://blog.google/innovation-and-ai/m
 
 Implement actual audio transcription from local audio/video paths, local `file://` URLs, YouTube/Twitch links, and direct HTTP(S) media URLs. The first version is a CLI. Preserve timestamps on the original media timeline and export TXT, JSON, SRT and WebVTT. Do not add a UI unless requested.
 
-Never substitute downloaded captions or a supplied reference transcript for audio inference while claiming to have transcribed audio. The user supplied YouTube video `M403FJRHH34` as an end-to-end test and pasted a reference transcript. Report ingestion and recognition results separately; a blocked link is not a successful transcription test.
+Never substitute downloaded captions or a supplied reference transcript for audio inference while claiming to have transcribed audio. Report ingestion and recognition results separately. A blocked link fails the ingestion check.
 
 ## Code organization and design
 
-- Use the installed `src/transcriber/` package layout. Keep production code in feature packages: `ingestion`, `audio`, `transcription`, `alignment`, `transcripts`, `exporting`, and `cli`.
+- Use the installed `src/transcriber/` package layout. Keep processing code in its feature package, such as `ingestion`, `audio`, `transcription`, `alignment`, `transcripts`, or `exporting`. Keep interface code in `cli` and `web`.
 - Put tests under matching feature folders in `tests/`. Keep developer documentation under `docs/`. A feature's `constants.py` owns its policy values; typed settings own user-overridable configuration.
 - Keep CLI argument parsing and presentation separate from orchestration. The pipeline should read as source resolution → audio preparation → inference → validation → export.
 - Give each function one responsibility. Separate validation, network access, media decoding, inference, rendering and filesystem publication. Prefer explicit data inputs/results and dependency injection at external boundaries.
@@ -139,7 +149,7 @@ Sources: [Command Line Interface Guidelines](https://clig.dev/) for standard str
 - Follow [docs/FREE_TRANSCRIPTION_ENGINES.md](docs/FREE_TRANSCRIPTION_ENGINES.md) when considering libraries/models. Separate runtime efficiency, recognition accuracy, alignment and diarization; they are different capabilities.
 - Keep faster-whisper as the measured speech baseline. Qwen3-ASR is a singing-capable candidate; WhisperX/Qwen alignment, whisper.cpp on Apple hardware, Parakeet for supported-language throughput and sherpa-onnx for streaming are candidates for specific needs. These are researched recommendations, not proof of superiority or implemented adapters.
 - Add another engine only after representative comparisons justify it. Prefer optional feature adapters and explicit user-selected use cases before automatic routing. Do not run all engines on every file by default.
-- Maintain both user-supplied reference cases under `tests/fixtures/references/`: song `hz1_UhKSKGQ` and spoken studio tour `ZvqYNSnsIDY`. Reference text must remain separate from generated inference. Keep fixture URLs and expected phrases out of production code.
+- Keep specific YouTube test video IDs, links, titles, and reference excerpts in test files and fixtures only. Store local reference fixtures under `tests/fixtures/references/` and keep reference text separate from generated inference.
 - Actual network/inference tests are opt-in. Retrieval/export checks and reference-quality gates are distinct. An inadequate lyric result must fail its quality gate; do not lower thresholds, fabricate text, mark a known failure as passed or silently replace audio recognition with captions.
 - Treat provided timestamps as approximate anchors, not word-boundary truth. Their `[music]`, `[singing]` and `[applause]` labels are not proof our ASR detects sound events. Preserve raw references and document what scores exclude.
 
