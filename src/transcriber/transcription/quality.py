@@ -1,3 +1,4 @@
+from transcriber.audio.statistics import analysis_signal
 from transcriber.transcription.constants import (
     LOW_AVERAGE_LEVEL_DBFS,
     LOW_LEVEL_WARNING,
@@ -15,7 +16,7 @@ def quality_warnings(audio: dict, segments: list[Segment], *, vad_removed_all: b
         warnings.append(VAD_REMOVED_ALL_WARNING if vad_removed_all else NO_SPEECH_WARNING)
     if any(not s.words or any(w.start == w.end for w in s.words) for s in segments):
         warnings.append(UNCERTAIN_TIMING_WARNING)
-    rms_dbfs = audio.get("selected_signal", audio)["rms_dbfs"]
+    rms_dbfs = analysis_signal(audio)["rms_dbfs"]
     if rms_dbfs is not None and rms_dbfs < LOW_AVERAGE_LEVEL_DBFS:
         warnings.append(LOW_LEVEL_WARNING)
     if any(

@@ -33,6 +33,12 @@ def run_transcription(arguments: list[str]) -> int:
         )
         return STARTUP_FAILED
 
+    if arguments[0] == "--web":
+        sys.path.insert(0, str(SOURCE_DIRECTORY))
+        from transcriber.web.startup import start_website
+
+        return start_website(uv, PROJECT_ROOT, PYTHON_VERSION, arguments[1:])
+
     command = [
         uv,
         "run",

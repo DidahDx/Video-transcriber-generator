@@ -11,7 +11,7 @@ transcript_<UTC-run-start>_<source>_<source-id>_<generation-method>[_<label>]_r<
 Illustrative filenames:
 
 ```text
-transcript_20261212T140506Z_youtube_M403FJRHH34_youtube-auto-captions_r0123456789ab.json
+transcript_20261212T140506Z_youtube_VIDEO_ID_youtube-auto-captions_r0123456789ab.json
 transcript_20261212T140506Z_twitch_123456789_audio-asr_r0123456789ab.srt
 transcript_20261212T140506Z_local_team-meeting_audio-asr_r0123456789ab.txt
 ```
@@ -26,7 +26,7 @@ Components use ASCII letters/numbers, hyphens and underscores. Spaces and punctu
 
 ```bash
 # Find one YouTube video's runs
-ls transcripts/*_youtube_M403FJRHH34_*.json
+ls transcripts/*_youtube_VIDEO_ID_*.json
 
 # Find local-file transcripts
 ls transcripts/*_local_*.txt

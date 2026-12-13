@@ -1,4 +1,4 @@
-# Improving transcripts for Wrong Places
+# Improving song transcripts
 
 The supplied lyric sheet is the wording reference for this case. It has 53 lines and no timestamps. Keep the repeated lines in their original order. The older timestamped reference remains available for reproducing the original audio benchmark.
 

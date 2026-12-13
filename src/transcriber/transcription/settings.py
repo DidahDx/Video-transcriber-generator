@@ -26,3 +26,4 @@ class RecognitionSettings:
     end_seconds: float | None = None
     model_revision: str | None = None
     mixed_language: bool = False
+    song: bool = False

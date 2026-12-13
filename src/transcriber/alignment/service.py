@@ -15,6 +15,7 @@ from transcriber.alignment.constants import (
 from transcriber.alignment.text import EncodedText, ReferenceText
 from transcriber.audio.constants import SAMPLE_RATE
 from transcriber.audio.range_statistics import report_selected_audio
+from transcriber.audio.statistics import analysis_signal
 from transcriber.diagnostics.messages import (
     ALIGNMENT_FAILED,
     ALIGNMENT_LANGUAGE_UNSUPPORTED,
@@ -138,7 +139,7 @@ def align_reference(
             if anchors and not reviewed
             else [(selected, reference.lines)]
         )
-        silent = metadata.get("selected_signal", metadata)["digitally_silent"]
+        silent = analysis_signal(metadata)["digitally_silent"]
         if silent or reviewed:
             groups = [[] for _ in reference.lines]
         else:

@@ -3,7 +3,7 @@ import wave
 import numpy as np
 
 from transcriber.audio.constants import PCM_DTYPE, PCM_SAMPLE_WIDTH, SAMPLE_RATE
-from transcriber.audio.statistics import SignalStatistics
+from transcriber.audio.statistics import SignalStatistics, analysis_signal
 from transcriber.diagnostics.messages import DECODE_FAILED
 from transcriber.errors import TranscriptionError
 
@@ -20,6 +20,10 @@ def report_selected_audio(prepared: wave.Wave_read, metadata: dict, start: int, 
         if len(block) != count * PCM_SAMPLE_WIDTH:
             raise TranscriptionError(DECODE_FAILED)
         stats.observe(np.frombuffer(block, dtype=PCM_DTYPE))
+    signal = stats.metadata()
+    signal["signal_statistics_basis"] = analysis_signal(metadata).get(
+        "signal_statistics_basis", signal["signal_statistics_basis"]
+    )
     return {
         **metadata,
         "transcription_range": {
@@ -27,7 +31,7 @@ def report_selected_audio(prepared: wave.Wave_read, metadata: dict, start: int, 
             "end_seconds": end / SAMPLE_RATE,
         },
         "selected_signal": {
-            **stats.metadata(),
+            **signal,
             "low_level_block_seconds": RANGE_STATISTICS_BLOCK_SECONDS,
         },
     }

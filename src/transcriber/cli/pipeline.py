@@ -1,11 +1,13 @@
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from transcriber.alignment.anchors import read_anchors
 from transcriber.alignment.service import align_reference, refine_asr_timings
 from transcriber.alignment.text import read_reference
-from transcriber.audio.constants import PREPARED_AUDIO_FILENAME
+from transcriber.audio.constants import PREPARED_AUDIO_FILENAME, RUMBLE_AUDIO_FILENAME
+from transcriber.audio.enhancement import filter_rumble
 from transcriber.audio.prepare import prepare_audio
 from transcriber.cli.source_selection import retrieve_requested_youtube_captions
 from transcriber.exporting.naming import RunIdentity, new_run, output_name
@@ -39,7 +41,8 @@ def recognition_settings(args) -> RecognitionSettings:
         device=args.device,
         compute_type=args.compute_type,
         cpu_threads=args.cpu_threads,
-        vad=not args.no_vad,
+        vad=not (args.no_vad or args.song),
+        song=args.song,
         initial_prompt=args.initial_prompt,
         window_seconds=args.window_seconds,
         start_seconds=args.start_seconds or 0,
@@ -68,6 +71,11 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
         progress,
         hls_playback_duration=source.hls_playback_duration,
     )
+    if args.reduce_rumble:
+        progress.update("enhancing_audio", "Reducing low-frequency rumble…")
+        filtered = workdir / RUMBLE_AUDIO_FILENAME
+        audio["enhancement"] = filter_rumble(prepared, filtered)
+        prepared = filtered
     settings = recognition_settings(args)
     if reference:
         return align_reference(
@@ -105,10 +113,16 @@ def process_source(args, workdir: Path, run: RunIdentity, progress) -> JobResult
     return JobResult(transcript, paths)
 
 
-def run_job(args, progress) -> JobResult:
+def run_job(
+    args, progress, *, on_prepared_audio: Callable[[Path], None] | None = None
+) -> JobResult:
     run = new_run()
     preflight_outputs(args)
     if args.work_dir:
         args.work_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=DEFAULT_WORK_PREFIX, dir=args.work_dir) as temporary:
-        return process_source(args, Path(temporary), run, progress)
+        directory = Path(temporary)
+        result = process_source(args, directory, run, progress)
+        if on_prepared_audio is not None and not args.youtube_captions:
+            on_prepared_audio(directory / PREPARED_AUDIO_FILENAME)
+        return result

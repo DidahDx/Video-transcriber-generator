@@ -12,11 +12,17 @@ from transcriber.diagnostics.messages import (
 )
 from transcriber.errors import TranscriptionError
 
+MODELS_COMMAND = "models"
+
 
 def main(argv: list[str] | None = None) -> int:
     from transcriber.cli.saved_results import SAVED_RESULT_COMMANDS, run_saved_result
 
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == MODELS_COMMAND:
+        from transcriber.cli.model_commands import run_model_command
+
+        return run_model_command(argv[1:])
     if argv and argv[0] in SAVED_RESULT_COMMANDS:
         return run_saved_result(argv[0], argv[1:])
     args = parse_arguments(argv)

@@ -1,11 +1,8 @@
 # User-reference audio regression tests
 
-Both requested links, their test manifest, and the supplied transcripts are stored locally under the Git-ignored `tests/fixtures/references/`. Fresh checkouts run the synthetic tests. Restore the local fixtures before opting into either reference benchmark mode.
+The reference links, test manifest, and reference transcripts are stored locally under the Git-ignored `tests/fixtures/references/`. Fresh checkouts run the synthetic tests. Restore the local fixtures before opting into either reference benchmark mode.
 
-| Case | Content | Reference |
-| --- | --- | --- |
-| `hz1_UhKSKGQ` | Singing over music | 29 timestamped lines, including sound annotations |
-| `ZvqYNSnsIDY` | Spoken studio tour | 286 timestamped lines, ending at 30:09 |
+The fixtures cover singing over music and spoken audio.
 
 The original text is not model output. Reference wording may contain mistakes and timestamps are approximate. Sound labels such as `[music]`, `[singing]` and `[applause]` are preserved in the fixture but excluded from text scores. This version does not validate sound-event detection.
 
@@ -38,8 +35,8 @@ pytest -s -q -m live_audio --run-live-audio --audio-test-vad off
 # Compare another Whisper checkpoint; first use may download its weights
 pytest -s -q -m live_audio --run-live-audio --audio-test-model large-v3
 
-# Select one reference case
-pytest -s -q -m live_audio --run-live-audio -k hz1_UhKSKGQ
+# Select one reference case using its ID from the test manifest
+pytest -s -q -m live_audio --run-live-audio -k VIDEO_ID
 ```
 
 These are actual local audio inference runs. The benchmark invokes the audio path directly. A caption result is not accepted as an ASR benchmark artifact. A blocked source fails retrieval rather than being scored as an empty successful transcript.

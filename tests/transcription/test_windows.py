@@ -7,10 +7,11 @@ import pytest
 from transcriber.audio.constants import PCM_DTYPE, SAMPLE_RATE
 from transcriber.cli.parser import parse_arguments
 from transcriber.errors import TranscriptionError
+from transcriber.transcription.inference import recognize_window
 from transcriber.transcription.pcm import open_prepared_audio
 from transcriber.transcription.service import transcribe_audio
 from transcriber.transcription.settings import RecognitionSettings
-from transcriber.transcription.windows import SampleRange, inference_windows
+from transcriber.transcription.windows import InferenceWindow, SampleRange, inference_windows
 
 
 def write_pcm(path, samples):
@@ -48,6 +49,26 @@ def provider_segment(*words):
     )
 
 
+@pytest.mark.parametrize("song", [False, True])
+def test_only_song_profile_conditions_on_preceding_text(song):
+    calls = []
+
+    def transcribe(samples, **options):
+        calls.append(options)
+        return iter([]), None
+
+    region = SampleRange(0, SAMPLE_RATE)
+    recognize_window(
+        SimpleNamespace(transcribe=transcribe),
+        np.ones(SAMPLE_RATE),
+        InferenceWindow(region, region),
+        RecognitionSettings(song=song, vad=not song),
+        "en",
+    )
+    assert calls[0]["condition_on_previous_text"] is song
+    assert calls[0]["vad_filter"] is not song
+
+
 def stub_model(monkeypatch, windows):
     loaded, inputs = [], []
 
@@ -59,7 +80,7 @@ def stub_model(monkeypatch, windows):
         )
         return iter(windows[count]), info
 
-    def load(settings):
+    def load(settings, progress):
         loaded.append(settings)
         model = SimpleNamespace(
             model=SimpleNamespace(device="cpu", compute_type="int8"), transcribe=transcribe

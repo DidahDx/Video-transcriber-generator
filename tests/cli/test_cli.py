@@ -6,6 +6,18 @@ import pytest
 
 from transcriber.cli import main
 from transcriber.cli.parser import parse_arguments
+from transcriber.cli.pipeline import recognition_settings
+
+
+def test_default_recognition_model_is_multilingual_medium():
+    assert parse_arguments(["recording.wav"]).model == "medium"
+
+
+def test_song_profile_keeps_low_confidence_vocals_without_changing_speech_defaults():
+    song = recognition_settings(parse_arguments(["recording.wav", "--song"]))
+    speech = recognition_settings(parse_arguments(["recording.wav"]))
+    assert song.song and not song.vad
+    assert not speech.song and speech.vad
 
 
 def test_missing_file_message_has_recovery_and_no_traceback(capsys, tmp_path):
@@ -46,7 +58,8 @@ def test_escaped_http_urls_get_copy_instructions(value, capsys):
     assert value not in captured.err
 
 
-def test_silent_file_cli_exports_and_emits_parseable_progress(tmp_path, capsys):
+@pytest.mark.parametrize("reduce_rumble", [False, True])
+def test_silent_file_cli_exports_and_emits_parseable_progress(tmp_path, capsys, reduce_rumble):
     source = tmp_path / "silent.wav"
     with wave.open(str(source), "wb") as output:
         output.setnchannels(1)
@@ -54,7 +67,8 @@ def test_silent_file_cli_exports_and_emits_parseable_progress(tmp_path, capsys):
         output.setframerate(16000)
         output.writeframes(b"\0\0" * 16000)
     destination = tmp_path / "results"
-    assert main([source.as_uri(), "-o", str(destination), "--progress", "json"]) == 0
+    flags = ["--reduce-rumble", "--start-seconds", "0.2"] if reduce_rumble else []
+    assert main([source.as_uri(), "-o", str(destination), "--progress", "json", *flags]) == 0
     captured = capsys.readouterr()
     events = [json.loads(line) for line in captured.err.splitlines()]
     assert any(event.get("stage") == "completed" for event in events)
@@ -64,6 +78,14 @@ def test_silent_file_cli_exports_and_emits_parseable_progress(tmp_path, capsys):
     )
     assert result["segments"] == []
     assert result["engine"]["inference_skipped"] is True
+    if reduce_rumble:
+        assert any(event.get("stage") == "enhancing_audio" for event in events)
+        assert result["audio"]["enhancement"]["preset"] == "reduce_rumble"
+        assert result["audio"]["selected_signal"]["signal_statistics_basis"] == (
+            "rumble_filtered_mono_16khz_pcm"
+        )
+    else:
+        assert "enhancement" not in result["audio"]
     assert result["warnings"]
     assert result["source"]["provider"] == "local"
     assert result["source"]["id"] == "silent"
@@ -79,6 +101,7 @@ def test_silent_file_cli_exports_and_emits_parseable_progress(tmp_path, capsys):
         ["--max-download-mb", "-1"],
         ["--audio-stream", "-1"],
         ["--formats", "html"],
+        ["--youtube-captions", "--reduce-rumble"],
     ],
 )
 def test_bad_cli_settings_exit_as_usage_errors(arguments):
@@ -95,7 +118,7 @@ def test_supplied_text_alignment_keeps_untimed_lines_and_skips_whisper(
     import numpy as np
 
     reference = tmp_path / "known.txt"
-    reference.write_text("A!\n10\n", encoding="utf-8")
+    reference.write_text("A!\nΩ\n", encoding="utf-8")
 
     def unexpected_asr(*args):
         raise AssertionError("Known-text alignment must not invoke Whisper")
@@ -127,11 +150,11 @@ def test_supplied_text_alignment_keeps_untimed_lines_and_skips_whisper(
     assert data["generation"]["method"] == "text-aligned"
     assert data["generation"]["audio_transcribed"] is False
     assert data["caption_intervals"] is None
-    assert data["text"] == "A!\n10"
+    assert data["text"] == "A!\nΩ"
     assert len(data["segments"]) == 1 and data["segments"][0]["start"] > 1
-    assert data["alignment"]["lines"][1] == {"text": "10", "start": None, "end": None}
-    assert "[untimed] 10" in next(path for path in paths if path.suffix == ".txt").read_text()
+    assert data["alignment"]["lines"][1] == {"text": "Ω", "start": None, "end": None}
+    assert "[untimed] Ω" in next(path for path in paths if path.suffix == ".txt").read_text()
     assert (
-        "10"
+        "Ω"
         not in next(path for path in paths if path.suffix == ".srt").read_text().splitlines()[-2]
     )

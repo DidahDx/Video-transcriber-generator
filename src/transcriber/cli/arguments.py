@@ -1,7 +1,12 @@
 import argparse
 from pathlib import Path
 
-from transcriber.cli.validation import nonnegative_int, nonnegative_number, positive_number
+from transcriber.cli.validation import (
+    model_revision,
+    nonnegative_int,
+    nonnegative_number,
+    positive_number,
+)
 from transcriber.exporting.constants import DEFAULT_FORMATS, DEFAULT_OUTPUT_DIRECTORY
 from transcriber.feedback.constants import DEFAULT_PROGRESS_MODE, PROGRESS_MODES
 from transcriber.ingestion.constants import (
@@ -33,13 +38,17 @@ def add_output_arguments(parser: argparse.ArgumentParser):
     )
 
 
+def add_model_arguments(parser: argparse.ArgumentParser):
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Whisper model name or path")
+    parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_CACHE)
+    parser.add_argument(
+        "--model-revision", type=model_revision, help="Exact Hugging Face commit for Whisper"
+    )
+
+
 def add_recognition_arguments(parser: argparse.ArgumentParser):
     group = parser.add_argument_group("local speech recognition")
-    group.add_argument(
-        "--model", default=DEFAULT_MODEL, help="Whisper model name or converted model path"
-    )
-    group.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_CACHE)
-    group.add_argument("--model-revision", help="Exact Hugging Face commit for the Whisper model")
+    add_model_arguments(group)
     group.add_argument("--language", help="Language code (e.g. en, sw); default: auto-detect")
     group.add_argument("--device", choices=SUPPORTED_DEVICES, default=DEFAULT_DEVICE)
     group.add_argument(
@@ -47,6 +56,7 @@ def add_recognition_arguments(parser: argparse.ArgumentParser):
     )
     group.add_argument("--cpu-threads", type=nonnegative_int, default=DEFAULT_CPU_THREADS)
     group.add_argument("--no-vad", action="store_true", help="Disable speech activity filtering")
+    group.add_argument("--song", action="store_true", help="Transcribe singing over music")
     group.add_argument("--initial-prompt", help="Optional vocabulary/context in the audio language")
     group.add_argument(
         "--window-seconds",
@@ -97,6 +107,7 @@ def add_input_arguments(parser: argparse.ArgumentParser):
         default=0,
         help="Zero-based audio-track index; default: first track",
     )
+    group.add_argument("--reduce-rumble", action="store_true", help="Reduce low-frequency rumble")
     group.add_argument(
         "--direct-url", action="store_true", help="Fetch an extensionless URL as media"
     )

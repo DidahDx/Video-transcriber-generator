@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from transcriber.alignment.ctc import token_spans
-from transcriber.alignment.text import EncodedText
+from transcriber.alignment.text import EncodedText, encode_word
 from transcriber.transcription.windows import SampleRange
 
 
@@ -22,7 +22,7 @@ def test_same_ctc_label_needs_an_intervening_blank():
 def test_preserves_punctuation_and_rejects_unsupported_or_weak_lines():
     model = SimpleNamespace(vocab={"<pad>": 0, "|": 1, "A": 2, "B": 3})
     encoded = EncodedText()
-    for line in ("A!", "10", "B?"):
+    for line in ("A!", "Ω", "B?"):
         encoded.add_line(line, model.vocab)
     assert encoded.targets == [2, 1, 3]
     scores = emissions([0, 2, 1, 0, 0], 4)
@@ -33,6 +33,16 @@ def test_preserves_punctuation_and_rejects_unsupported_or_weak_lines():
     assert [word.text for word in aligned] == ["A!"]
     assert 1 < aligned[0].start < aligned[0].end
     assert unsupported == weak == []
+
+
+def test_known_lyrics_can_encode_numbers_without_changing_reference_text():
+    vocab = {letter: index for index, letter in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ|")}
+    assert encode_word("B2", vocab) == encode_word("Btwo", vocab)
+    assert encode_word("35", vocab) == encode_word("thirtyfive", vocab)
+    assert encode_word("123", vocab) == []
+    encoded = EncodedText()
+    encoded.add_line("Track 2", vocab)
+    assert [word for word, _ in encoded.groups[0]] == ["Track", "2"]
 
 
 def test_ctc_backtracking_handles_more_than_255_states():

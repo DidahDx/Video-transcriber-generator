@@ -1,5 +1,14 @@
 import argparse
 import math
+import string
+
+from transcriber.transcription.constants import MODEL_COMMIT_LENGTH
+
+
+def model_revision(value: str) -> str:
+    if len(value) != MODEL_COMMIT_LENGTH or any(char not in string.hexdigits for char in value):
+        raise argparse.ArgumentTypeError(f"Enter a {MODEL_COMMIT_LENGTH}-character commit hash.")
+    return value.lower()
 
 
 def positive_number(value: str) -> float:

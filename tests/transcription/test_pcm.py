@@ -30,7 +30,7 @@ def test_recognizer_receives_pcm_array_not_provider_file_decoder(monkeypatch, wa
         transcribe=transcribe,
     )
     monkeypatch.setattr(
-        "transcriber.transcription.inference.load_model", lambda settings: (model, {})
+        "transcriber.transcription.inference.load_model", lambda settings, progress: (model, {})
     )
     audio = {"duration_seconds": 3, "digitally_silent": False, "warnings": [], "rms_dbfs": -20}
     result = transcribe_audio(wav_file, {}, audio, RecognitionSettings(language="en"), feedback)

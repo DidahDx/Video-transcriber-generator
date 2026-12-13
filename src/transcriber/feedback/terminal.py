@@ -9,7 +9,11 @@ from rich.progress import (
     TimeRemainingColumn,
 )
 
-from transcriber.feedback.constants import DOWNLOAD_COMPLETE_STAGE, PROGRESS_REFRESH_PER_SECOND
+from transcriber.feedback.constants import (
+    DOWNLOAD_COMPLETE_STAGE,
+    MODEL_DOWNLOAD_COMPLETE_STAGE,
+    PROGRESS_REFRESH_PER_SECOND,
+)
 from transcriber.feedback.events import ProgressEvent
 from transcriber.feedback.rates import format_download_amount, format_download_rate
 
@@ -41,7 +45,7 @@ class TerminalProgress:
         self.display.stop()
 
     def show(self, event: ProgressEvent):
-        if event.stage == DOWNLOAD_COMPLETE_STAGE:
+        if event.stage in {DOWNLOAD_COMPLETE_STAGE, MODEL_DOWNLOAD_COMPLETE_STAGE}:
             amount = format_download_amount(event)
             speed = format_download_rate(event.rate_per_second, event.unit)
             self.display.console.print(

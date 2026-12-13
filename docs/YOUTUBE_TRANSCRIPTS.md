@@ -22,17 +22,17 @@ Caption mode uses this selection order:
 4. Retrieve supported JSON3/WebVTT cues and validate their timing.
 5. If no usable caption payload can be retrieved, report `YOUTUBE_CAPTIONS_UNAVAILABLE`. Run the default command for local recognition.
 
-Caption mode excludes auto-translated tracks. `--language en` selects English-compatible captions in caption mode and sets the language for recognition in audio mode. Browser and automated access can differ.
+Caption mode excludes auto-translated tracks. `--language en` selects English-compatible captions in caption mode and sets the language for recognition in audio mode. Browser and automated access can differ. Replace `VIDEO_ID` with the ID from your YouTube link.
 
 ```bash
 # Default local audio transcription
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --language en
+transcribe "https://www.youtube.com/watch?v=VIDEO_ID" --language en
 
 # Retrieve existing YouTube captions
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --youtube-captions --language en
+transcribe "https://www.youtube.com/watch?v=VIDEO_ID" --youtube-captions --language en
 
 # Local audio transcription with speech filtering disabled
-transcribe "https://www.youtube.com/watch?v=hz1_UhKSKGQ" --no-vad --language en
+transcribe "https://www.youtube.com/watch?v=VIDEO_ID" --no-vad --language en
 ```
 
 Local files, direct media URLs and Twitch use audio recognition. Caption-only runs use provider cue timestamps and skip audio acquisition and model inference.
@@ -50,7 +50,7 @@ Every new filename contains one method token:
 Example:
 
 ```text
-transcript_20261212T140506Z_youtube_hz1_UhKSKGQ_youtube-auto-captions_r0123456789ab.json
+transcript_20261212T140506Z_youtube_VIDEO_ID_youtube-auto-captions_r0123456789ab.json
 ```
 
 The JSON schema includes `generation.method`, `audio_transcribed`, selection details and caption metadata where applicable. TXT has a generation header. WebVTT has a standard `NOTE` metadata block. SRT keeps valid cue syntax and identifies the method in its filename; request JSON alongside it for detailed provenance. No fake spoken subtitle is inserted as a metadata label.
@@ -61,16 +61,16 @@ The official YouTube caption-download API requires OAuth authorization with perm
 
 ## Why local audio recognition struggled with the song
 
-The user later supplied corrected, untimed lyrics. A separate comparison using those words and an assisted recognition trial is recorded in [Improving transcripts for Wrong Places](SONG_LYRICS.md).
+The user later supplied corrected, untimed lyrics. A separate comparison using those words and an assisted recognition trial is recorded in [Improving song transcripts](SONG_LYRICS.md).
 
-Both user videos were downloaded and tested against the supplied reference text using the same cached `small` Whisper checkpoint. The reference wording/timestamps have not been independently verified, and sound labels were excluded from text scores.
+The speech and music benchmark videos were downloaded and tested against the supplied reference text using the same cached `small` Whisper checkpoint. The reference wording/timestamps have not been independently verified, and sound labels were excluded from text scores.
 
 | Case / audio configuration | Timed anchors matched | Reference WER |
 | --- | --- | --- |
 | Song, speech filtering on | 0/7 | 90.8% |
 | Song, filtering off | 7/7 | 30.4% |
-| Spoken studio tour, filtering on | 7/7 | 2.43% |
-| Spoken studio tour, filtering off | 7/7 | 2.37% |
+| Spoken audio, filtering on | 7/7 | 2.43% |
+| Spoken audio, filtering off | 7/7 | 2.37% |
 
 Speech detection retained **23.008 seconds out of 178.771 seconds** of the song in this configuration. This directly explains much of the missing lyric coverage. The file itself was retrieved; download success was a separate question. Disabling filtering recovers coverage but does not establish accurate lyrics—model limitations and reference wording differences remain.
 
