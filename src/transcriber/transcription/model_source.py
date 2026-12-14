@@ -9,13 +9,16 @@ from huggingface_hub.errors import HfHubHTTPError, LocalEntryNotFoundError
 
 from transcriber.diagnostics.messages import MODEL_DOWNLOAD_FAILED, MODEL_FAILED, MODEL_OFFLINE
 from transcriber.errors import TranscriptionError
-from transcriber.transcription.constants import MODEL_COMMIT_LENGTH
+from transcriber.transcription.constants import (
+    MODEL_COMMIT_LENGTH,
+    MODEL_FILE_PATTERNS,
+    MODEL_FILES,
+    VOCABULARY_PATTERN,
+)
 from transcriber.transcription.model_download import download_with_progress
 from transcriber.transcription.settings import RecognitionSettings
 
 COMMIT_PATTERN = re.compile(rf"[a-fA-F0-9]{{{MODEL_COMMIT_LENGTH}}}")
-MODEL_FILES = ("config.json", "model.bin", "tokenizer.json", "preprocessor_config.json")
-VOCABULARY_PATTERN = "vocabulary.*"
 CACHE_REPO_PREFIX = "models--"
 
 
@@ -51,9 +54,7 @@ def resolve_model_source(settings: RecognitionSettings, progress=None) -> ModelS
     options = {"cache_dir": str(settings.model_dir), "revision": settings.model_revision}
     try:
         snapshot = Path(
-            download_with_progress(
-                settings.model, progress, (*MODEL_FILES, VOCABULARY_PATTERN), **options
-            )
+            download_with_progress(settings.model, progress, MODEL_FILE_PATTERNS, **options)
         )
     except LocalEntryNotFoundError as exc:
         message = MODEL_OFFLINE if hub_constants.HF_HUB_OFFLINE else MODEL_DOWNLOAD_FAILED

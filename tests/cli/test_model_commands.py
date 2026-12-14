@@ -1,5 +1,7 @@
 import json
 
+from faster_whisper.utils import available_models
+
 from transcriber.cli.app import main
 from transcriber.transcription.model_download import REQUIRED_CACHED_MODEL_FILES
 
@@ -22,6 +24,10 @@ def test_model_commands_share_a_cache_and_require_delete_confirmation(
     assert json.loads(capsys.readouterr().out)["models"][0]["name"] == "tiny"
     assert main(["models", "check", "tiny", *model_dir, "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["cached"] is True
+    assert main(["models", "check", "tiny", *model_dir, "--download-size", "--json"]) == 0
+    planned = json.loads(capsys.readouterr().out)["download"]
+    assert planned == {"total_bytes": 21, "download_bytes": 0, "revision": revision}
+
     assert main(["models", "download", "tiny", *model_dir, "--quiet", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["revision"] == revision
     assert main(["models", "delete", "tiny", *model_dir]) != 0
@@ -29,3 +35,11 @@ def test_model_commands_share_a_cache_and_require_delete_confirmation(
     assert main(["models", "delete", "tiny", *model_dir, "--yes", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["deleted"] == "Systran/faster-whisper-tiny"
     assert not snapshot.exists()
+
+
+def test_model_list_can_show_available_names_in_an_empty_cache(tmp_path, capsys):
+    options = ["--model-dir", str(tmp_path), "--json"]
+    assert main(["models", "list", *options]) == 0
+    assert json.loads(capsys.readouterr().out) == {"models": []}
+    assert main(["models", "list", "--available", *options]) == 0
+    assert set(json.loads(capsys.readouterr().out)["available"]) == set(available_models())

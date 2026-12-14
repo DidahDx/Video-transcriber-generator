@@ -1,14 +1,34 @@
 import {request} from "./transport.js";
 import {size} from "./sizes.js";
+import {setupModelDownload} from "./model_download_job.js";
 
-export function setupModelManager(form, config, startDownload) {
+export function setupModelManager(form, config) {
   const manager = form.querySelector("#model-manager");
   if (!manager) return;
   const list = manager.querySelector("#cached-models");
   const status = manager.querySelector("#model-manager-status");
+  const startDownload = setupModelDownload(manager, () => form.dispatchEvent(new Event("models-changed")));
+  const picker = manager.querySelector("#model-to-download");
+  const selectedSize = manager.querySelector("#model-selected-size");
+  let checking = false;
+  if (picker) {
+    for (const name of config.model_names || []) {
+      const estimate = config.model_sizes?.[name];
+      picker.add(new Option(estimate ? name + " · ~" + size(estimate) : name, name));
+    }
+  }
   const cache = () => form.elements.model_dir.value.trim();
-  const model = () => form.elements.model.value.trim() || config.options.model;
+  const model = () => picker?.value || form.elements.model.value.trim() || config.options.model;
+  const revision = () => picker?.value ? "" : form.elements.model_revision.value.trim();
   const route = (action, values) => "/models" + action + "?" + new URLSearchParams(values);
+
+  function showEstimate() {
+    if (!selectedSize) return;
+    const estimate = config.model_sizes?.[model()];
+    selectedSize.textContent = estimate
+      ? "Approximate model size " + size(estimate) + "."
+      : "Model file sizes will be checked before download.";
+  }
 
   async function refresh() {
     const selectedCache = cache();
@@ -34,6 +54,8 @@ export function setupModelManager(form, config, startDownload) {
     const use = modelButton("Use", entry.name, () => {
       form.elements.model.value = entry.name;
       form.elements.model_revision.value = "";
+      if (picker) picker.value = "";
+      showEstimate();
       status.textContent = "Selected " + entry.name + ".";
     });
     const remove = modelButton("Delete", entry.name, async () => {
@@ -53,27 +75,44 @@ export function setupModelManager(form, config, startDownload) {
   }
 
   async function check(download) {
+    if (checking) return;
+    checking = true;
     const name = model();
     const selectedCache = cache();
     const device = form.elements.device.value;
-    const revision = form.elements.model_revision.value.trim();
-    status.textContent = "Checking this computer…";
+    const selectedRevision = revision();
+    status.textContent = download ? "Checking model file sizes…" : "Checking this computer…";
     try {
-      const result = await request(route("/check", {cache: selectedCache, name, device}));
+      const params = {cache: selectedCache, name, device};
+      if (download) Object.assign(params, {size: "1", revision: selectedRevision});
+      const result = await request(route("/check", params));
       if (name !== model() || selectedCache !== cache() || device !== form.elements.device.value
-        || revision !== form.elements.model_revision.value.trim()) {
+        || selectedRevision !== revision()) {
         status.textContent = "The model settings changed. Check again to use the new settings.";
         return;
       }
       status.textContent = describeCheck(result);
       if (!download || result.cuda_available === false) return;
-      if (result.memory_ok === false && !window.confirm("This model may run slowly or run out of memory. Download it anyway?")) return;
-      await startDownload({model: name, model_dir: selectedCache, model_revision: revision});
+      const planned = result.download;
+      if (!Number.isFinite(planned?.download_bytes)) {
+        status.textContent += " Download size is unavailable. Check your connection and try again.";
+        return;
+      }
+      if (planned.download_bytes === 0) return;
+      const caution = result.memory_ok === false ? "\nThis model may run slowly or run out of memory." : "";
+      if (!window.confirm("Download " + size(planned.download_bytes) + " for " + name + "?" + caution)) return;
+      await startDownload({model: name, model_dir: selectedCache, model_revision: planned.revision || selectedRevision});
     } catch (error) {
       status.textContent = error.message;
+    } finally {
+      checking = false;
     }
   }
 
+  picker?.addEventListener("change", () => { status.textContent = ""; showEstimate(); });
+  form.elements.model.addEventListener("input", showEstimate);
+  form.addEventListener("reset", () => queueMicrotask(showEstimate));
+  showEstimate();
   manager.addEventListener("toggle", () => { if (manager.open) refresh(); });
   form.elements.model_dir.addEventListener("change", () => { if (manager.open) refresh(); });
   manager.querySelector("#check-model").onclick = () => check(false);
@@ -93,7 +132,12 @@ function modelButton(action, name, handler) {
 
 function describeCheck(result) {
   const parts = [size(result.free_bytes) + " free in the model cache."];
-  if (result.cached) parts.push("A revision of this model is already downloaded.");
+  if (result.download) {
+    const {total_bytes: total, download_bytes: remaining} = result.download;
+    if (Number.isFinite(total)) parts.push("Model size " + size(total) + ".");
+    if (remaining === 0) parts.push("The selected model is already downloaded.");
+    else if (Number.isFinite(remaining)) parts.push(size(remaining) + " to download.");
+  } else if (result.cached) parts.push("A revision of this model is already downloaded.");
   else if (result.estimated_size) parts.push("Approximate download size " + size(result.estimated_size) + ".");
   else parts.push("The Hub will check the download size before fetching weights.");
   if (result.memory_bytes) parts.push(size(result.memory_bytes) + " total system memory.");

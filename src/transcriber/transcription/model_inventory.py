@@ -1,6 +1,7 @@
 from dataclasses import replace
 from pathlib import Path
 
+from faster_whisper.utils import available_models
 from huggingface_hub import scan_cache_dir
 
 from transcriber.diagnostics.messages import MODEL_CACHE_MISSING, MODEL_CACHE_UNSAFE
@@ -35,6 +36,13 @@ SUGGESTED_MODELS = (
 )
 
 
+def available_model_names() -> tuple[str, ...]:
+    supported = available_models()
+    return tuple(
+        name for name in dict.fromkeys((*SUGGESTED_MODELS, *supported)) if name in supported
+    )
+
+
 def scan_models(cache: Path):
     return scan_cache_dir(cache) if cache.is_dir() else None
 
@@ -44,10 +52,11 @@ def cached_models(cache: Path) -> list[dict]:
     if info is None:
         return []
     models = []
+    names = available_model_names()
     for repo in sorted(info.repos, key=lambda item: item.repo_id.lower()):
         if repo.repo_type == "model" and any(has_weights(revision) for revision in repo.revisions):
             alias = next(
-                (name for name in SUGGESTED_MODELS if model_repository(name) == repo.repo_id),
+                (name for name in names if model_repository(name) == repo.repo_id),
                 repo.repo_id,
             )
             models.append({"name": alias, "repository": repo.repo_id, "size": repo.size_on_disk})

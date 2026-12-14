@@ -1,16 +1,33 @@
 import json
+from html import escape
 
 from transcriber import __version__
 from transcriber.feedback.constants import BYTES_PER_GIB
 from transcriber.ingestion.constants import YOUTUBE_HOSTS
-from transcriber.transcription.model_inventory import SUGGESTED_MODELS
+from transcriber.transcription.model_capacity import estimated_model_bytes
+from transcriber.transcription.model_inventory import available_model_names
 from transcriber.web.constants import ASSETS, MAX_UPLOAD_BYTES
 from transcriber.web.requests import flag_values
 
 PAGE_SCREENS = {"/": "start", "/saved": "saved", "/guide": "guide"}
+PAGE_METADATA = {
+    "start": (
+        "Transcribe",
+        "Transcribe audio or video on this computer and export timestamped transcripts.",
+    ),
+    "saved": (
+        "Saved results",
+        "Verify a local export bundle or convert an existing transcript JSON to another format.",
+    ),
+    "guide": (
+        "Guide",
+        "Learn how to choose a source, configure local transcription and export subtitles.",
+    ),
+}
 
 
 def client_config(token, store) -> dict:
+    names = available_model_names()
     return {
         "token": token,
         "version": __version__,
@@ -18,17 +35,25 @@ def client_config(token, store) -> dict:
         "private_network": store.allow_private,
         "youtube_hosts": sorted(YOUTUBE_HOSTS),
         "media_root": str(store.media_root),
-        "model_names": SUGGESTED_MODELS,
+        "model_names": names,
+        "model_sizes": {name: estimated_model_bytes(name) for name in names},
     }
 
 
-def render_page(screen: str, config: dict) -> bytes:
+def render_page(screen: str, config: dict, asset_version: str) -> bytes:
     # Escaping "<" prevents data such as a local path from closing the JSON script element.
     payload = json.dumps(config).replace("<", r"\u003c")
     active_screen = f'<section id="{screen}" class="surface"'
+    title, description = PAGE_METADATA[screen]
+    nav_route = next(route for route, name in PAGE_SCREENS.items() if name == screen)
+    active_nav = f'href="{nav_route}" data-nav'
     page = (ASSETS / "index.html").read_text(encoding="utf-8")
     return (
         page.replace(active_screen + " hidden>", active_screen + ">", 1)
+        .replace(active_nav, active_nav + ' aria-current="page"', 1)
+        .replace("__PAGE_TITLE__", escape(title), 1)
+        .replace("__PAGE_DESCRIPTION__", escape(description), 1)
+        .replace("__ASSET_VERSION__", asset_version)
         .replace("__MAX_UPLOAD_LABEL__", f"{MAX_UPLOAD_BYTES / BYTES_PER_GIB:g} GiB")
         .replace("__PAGE_CONFIG__", payload, 1)
         .encode("utf-8")

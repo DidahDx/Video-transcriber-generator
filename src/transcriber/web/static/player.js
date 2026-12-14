@@ -1,9 +1,12 @@
 import {attachWaveformPlayer} from "./waveform_player.js";
 
 let objectUrl;
+let stopDrawing;
 
 export function displayMedia(source, peaks) {
   const container = document.getElementById("player");
+  stopDrawing?.();
+  stopDrawing = null;
   const previous = container.querySelector("audio, video");
   if (previous) {
     previous.pause();
@@ -35,7 +38,9 @@ export function displayMedia(source, peaks) {
   player.src = analyzed ? source : (objectUrl = URL.createObjectURL(source));
   container.append(player, hint);
   if (analyzed && Array.isArray(peaks) && peaks.length > 0) {
-    const controls = attachWaveformPlayer(player, peaks);
+    const waveform = attachWaveformPlayer(player, peaks);
+    const {controls} = waveform;
+    stopDrawing = waveform.stopDrawing;
     container.prepend(controls);
     player.controls = false;
     player.classList.add("waveform-audio");

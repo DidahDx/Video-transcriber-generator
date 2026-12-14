@@ -5,6 +5,9 @@ import {jobPath, loadConfig, request, upload} from "./transport.js";
 import {setupModelManager} from "./model_manager.js";
 import {size} from "./sizes.js";
 import {setupSavedFiles} from "./saved_files.js";
+import {describeEvent} from "./event_details.js";
+import {clearTranscript} from "./transcript_preview.js";
+import {currentTranscript, rememberTranscript, forgetTranscript} from "./current_transcript.js";
 
 const el = id => document.getElementById(id);
 const SCREEN_PATHS = {start: "/", saved: "/saved", guide: "/guide"};
@@ -39,6 +42,7 @@ function jobView(title, operation, source = "", media = null) {
   el("job-title").textContent = title;
   el("job-title").setAttribute("aria-level", inline ? "3" : "1");
   el("job-title").focus();
+  clearTranscript();
   state.player = displayMedia(media);
   state.stopRequested = false;
   for (const id of ["another", "retry-new"]) {
@@ -68,21 +72,6 @@ function updateProgress(message, completed, total, detail = "") {
   el("metrics").textContent = detail;
 }
 
-function describeEvent(event) {
-  if (event.unit === "bytes" && event.completed != null) {
-    const total = event.total ? " / " + (event.total_is_estimate ? "~" : "") + size(event.total) : "";
-    const rate = event.rate_per_second ? " · " + size(event.rate_per_second) + "/s" : "";
-    if (event.transferred_bytes != null) {
-      return size(event.completed) + total + " ready · " + size(event.transferred_bytes) + " downloaded" + rate;
-    }
-    return size(event.completed) + total + rate;
-  }
-  if (event.unit === "audio_seconds" && event.completed != null) {
-    return Math.round(event.completed) + (event.total ? " / " + Math.round(event.total) : "") + " s of audio";
-  }
-  return "";
-}
-
 function renderProgress(job) {
   el("job-source").textContent = job.source;
   el("elapsed").textContent = Math.floor(job.elapsed_seconds) + " s elapsed";
@@ -100,7 +89,8 @@ function renderProgress(job) {
     return;
   }
   updateProgress(last.message, last.completed, last.total, describeEvent(last));
-  const download = job.events.findLast(event => event.stage === "model_downloaded");
+  const download = job.events.findLast(event =>
+    ["model_download_size", "model_downloaded"].includes(event.stage));
   if (download && download !== last) {
     el("model-download-summary").textContent = download.message + " " + describeEvent(download);
   }
@@ -158,9 +148,25 @@ async function finishResult(id, job) {
   el("job-running").hidden = true;
   el("job-result").hidden = false;
   el("job-title").textContent = job.operation === "verify" ? "Bundle verified" : "Transcript ready";
+  if (job.operation === "transcribe") el("another").textContent = "Clear current transcript";
   el("job-title").focus();
+  const previous = currentTranscript();
+  const position = previous?.id === id ? previous.position : 0;
+  if (job.operation === "transcribe" && job.has_transcript) rememberTranscript(id, position);
   try {
-    await showResult(job, state.player, () => state.id === id);
+    const player = await showResult(job, state.player, () => state.id === id);
+    if (state.id === id && job.operation === "transcribe" && job.has_transcript) {
+      state.player = player;
+      if (player && position > 0) {
+        const seek = () => {
+          if (player.isConnected && Number.isFinite(player.duration)) {
+            player.currentTime = Math.min(position, player.duration);
+          }
+        };
+        if (Number.isFinite(player.duration)) seek();
+        else player.addEventListener("loadedmetadata", seek, {once: true});
+      }
+    }
   } catch (error) {
     if (state.id === id) failure(error, true);
   }
@@ -240,6 +246,10 @@ async function start(form) {
     errorNode.hidden = false;
     return;
   }
+  if (form.id === "transcribe" && currentTranscript()) {
+    if (!window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
+    forgetTranscript();
+  }
   await submitJob(form, input);
 }
 
@@ -283,6 +293,7 @@ async function submitJob(form, input) {
 function returnToForm(reset = false) {
   clearTimeout(state.poll);
   state.id = null;
+  clearTranscript();
   state.player = displayMedia(null);
   el("transcribe-inputs").disabled = false;
   el("preview-panel").classList.remove("active-preview");
@@ -319,9 +330,7 @@ function setupForm(config) {
   configure(config);
   setupSavedFiles();
   const transcribe = el("transcribe");
-  setupModelManager(transcribe, config, options => submitJob(transcribe, {
-    payload: {operation: MODEL_JOB, options, source: options.model}, inputs: [],
-  }));
+  setupModelManager(transcribe, config);
   const update = () => syncSource(transcribe, config);
   transcribe.addEventListener("input", update);
   el("known-lyrics").addEventListener("click", () => {
@@ -361,7 +370,13 @@ function setupForm(config) {
   }
   el("cancel").addEventListener("click", stop);
   el("edit").onclick = () => returnToForm();
-  el("another").onclick = el("retry-new").onclick = () => returnToForm(true);
+  el("another").onclick = el("retry-new").onclick = () => {
+    if (state.form?.id === "transcribe" && currentTranscript()) {
+      if (!window.confirm("Clear the current transcript from this tab? Any exported files will still be available.")) return;
+      forgetTranscript();
+    }
+    returnToForm(true);
+  };
 }
 
 function drawWaveform(id, bars) {
@@ -390,6 +405,7 @@ async function restoreJob(id) {
     job = await request(jobPath(id));
   } catch (error) {
     if (error.status === 404) {
+      if (currentTranscript()?.id === id) forgetTranscript();
       const address = new URL(location.href);
       address.searchParams.delete("job");
       history.replaceState(null, "", address);
@@ -420,12 +436,21 @@ async function openPage() {
     pageStatus("Could not connect to the local service. Check that the launcher is running.", true);
     return;
   }
-  const id = new URLSearchParams(location.search).get("job");
+  const id = new URLSearchParams(location.search).get("job")
+    || (page === "start" ? currentTranscript()?.id : null);
   if (id) await restoreJob(id);
   else {
     pageStatus();
     enableForms();
   }
 }
+
+window.addEventListener("pagehide", () => {
+  const current = currentTranscript();
+  if (state.id === current?.id && state.player) {
+    rememberTranscript(state.id, state.player.currentTime);
+    state.player.pause();
+  }
+});
 
 openPage();

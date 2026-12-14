@@ -1,5 +1,6 @@
 const SEEK_STEP_SECONDS = 5;
 const MIN_BAR_PERCENT = 7;
+const BAR_PITCH_PIXELS = 4;
 const PROGRESS_EVENTS = ["loadedmetadata", "durationchange", "timeupdate", "seeking", "seeked", "ended"];
 
 export function attachWaveformPlayer(audio, peaks) {
@@ -13,7 +14,7 @@ export function attachWaveformPlayer(audio, peaks) {
   const elapsed = controls.querySelector("[data-elapsed]");
   const midpoint = controls.querySelector("[data-midpoint]");
   const total = controls.querySelector("[data-duration]");
-  drawWaveform(controls.querySelector(".waveform"), peaks);
+  const stopDrawing = observeWaveform(controls.querySelector(".waveform"), peaks);
 
   function sync() {
     const duration = audio.duration;
@@ -59,17 +60,37 @@ export function attachWaveformPlayer(audio, peaks) {
   };
   rate.onchange = () => { audio.playbackRate = Number(rate.value); };
   sync();
-  return controls;
+  return {controls, stopDrawing};
 }
 
-function drawWaveform(container, peaks) {
+function observeWaveform(container, peaks) {
   const strongest = Math.max(...peaks);
-  for (const peak of peaks) {
+  let previousCount = 0;
+  const observer = new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    if (!width) return;
+    const count = Math.max(1, Math.min(peaks.length, Math.floor(width / BAR_PITCH_PIXELS)));
+    if (count === previousCount) return;
+    previousCount = count;
+    drawWaveform(container, peaks, strongest, count);
+  });
+  observer.observe(container);
+  return () => observer.disconnect();
+}
+
+function drawWaveform(container, peaks, strongest, count) {
+  const bars = document.createDocumentFragment();
+  for (let index = 0; index < count; index++) {
+    const start = Math.floor(index * peaks.length / count);
+    const end = Math.floor((index + 1) * peaks.length / count);
+    // Merge every source bucket so resizing keeps peaks at both ends of the recording.
+    const peak = Math.max(...peaks.slice(start, end));
     const bar = document.createElement("i");
     const magnitude = strongest > 0 ? Math.sqrt(peak / strongest) : 0;
     bar.style.setProperty("--peak", Math.max(MIN_BAR_PERCENT, Math.round(magnitude * 100)) + "%");
-    container.append(bar);
+    bars.append(bar);
   }
+  container.replaceChildren(bars);
 }
 
 function seekWithKeyboard(event, audio) {

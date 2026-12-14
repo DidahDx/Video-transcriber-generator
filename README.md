@@ -26,9 +26,9 @@ The default model is multilingual `medium`. If you want a lighter model, try `sm
 - **Original model list.** OpenAI's Whisper project compares model sizes and language support. [OpenAI Whisper models and languages](https://github.com/openai/whisper#available-models-and-languages)
 - **Models you can use in this app.** The app uses faster-whisper and needs CTranslate2 weights. The upstream alias list maps names you can type to their model repositories. You can also browse Systran's converted models. [Faster-whisper model aliases](https://github.com/SYSTRAN/faster-whisper/blob/master/faster_whisper/utils.py#L12-L31) · [Systran's model collection](https://huggingface.co/collections/Systran/faster-whisper)
 
-In the website, open **Settings → Language and model → Recognition model**. Select a model name or enter a compatible Hugging Face repository ID such as `Systran/faster-whisper-medium`. Open **Manage models** below the **Transcribe** button to download a model or delete one you no longer use.
+In the website, open **Manage models** below **Transcribe**. Choose a model such as `small` under **Model to download** and click **Check and download model**. Once it appears under **Downloaded models**, click **Use** to transcribe with it. For a custom Hugging Face repository ID, enter it under **Settings → Language and model → Recognition model**, then select **Model from Settings** in the download list.
 
-From the CLI, run `python3 start.py models download medium`. The website and CLI share the Git-ignored `.cache/models/` folder by default. Once the weights are saved, you can use them offline to transcribe local files. [More model commands](CLI_GUIDE.md#manage-downloaded-models)
+From the CLI, run `python3 start.py models list --available` to see the choices, then run `python3 start.py models download small` to download one. The website and CLI share the Git-ignored `.cache/models/` folder by default. Once the weights are saved, you can use them offline to transcribe local files. [More model commands](CLI_GUIDE.md#manage-downloaded-models)
 
 For songs with loud accompaniment, try the optional offline vocal scan. [Setup and web instructions](docs/WEB_GUIDE.md#detect-vocal-sections-in-songs)
 

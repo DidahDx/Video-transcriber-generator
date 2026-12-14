@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from difflib import get_close_matches
 from pathlib import Path
 from threading import Lock
@@ -5,12 +6,20 @@ from time import monotonic
 
 from faster_whisper.utils import _MODELS
 from huggingface_hub import constants, snapshot_download
-from huggingface_hub.errors import LocalEntryNotFoundError
+from huggingface_hub.errors import HfHubHTTPError, LocalEntryNotFoundError
 from huggingface_hub.utils import tqdm
 
-from transcriber.diagnostics.messages import EXIT_USAGE, MODEL_STORAGE, ErrorMessage
+from transcriber.diagnostics.messages import (
+    EXIT_USAGE,
+    MODEL_DOWNLOAD_FAILED,
+    MODEL_OFFLINE,
+    MODEL_STORAGE,
+    ErrorMessage,
+)
 from transcriber.errors import TranscriptionError
 from transcriber.feedback.constants import MODEL_DOWNLOAD_COMPLETE_STAGE
+from transcriber.feedback.rates import format_bytes
+from transcriber.transcription.constants import MODEL_FILE_PATTERNS
 from transcriber.transcription.model_cache_lock import cache_mutation
 from transcriber.transcription.model_capacity import DISK_RESERVE_BYTES, free_cache_bytes
 
@@ -107,14 +116,46 @@ def cached_model(repository, options) -> str | None:
     return None
 
 
-def verify_download_space(repository, options) -> int | None:
-    cache = Path(options["cache_dir"])
+@dataclass(frozen=True)
+class DownloadSize:
+    total_bytes: int | None
+    download_bytes: int | None
+    revision: str | None
+
+
+def inspect_snapshot(repository, options) -> DownloadSize:
     files = snapshot_download(repository, dry_run=True, **options)
-    sizes = [entry.file_size for entry in files if entry.will_download]
-    missing = sum(amount or 0 for amount in sizes)
-    if missing and free_cache_bytes(cache) < missing + DISK_RESERVE_BYTES:
+    sizes = [entry.file_size for entry in files]
+    missing = [entry.file_size for entry in files if entry.will_download]
+    known_missing = sum(amount or 0 for amount in missing)
+    if (
+        known_missing
+        and free_cache_bytes(Path(options["cache_dir"])) < known_missing + DISK_RESERVE_BYTES
+    ):
         raise TranscriptionError(MODEL_STORAGE)
-    return missing if missing and None not in sizes else None
+    return DownloadSize(
+        sum(sizes) if sizes and None not in sizes else None,
+        known_missing if sizes and None not in missing else None,
+        getattr(files[0], "commit_hash", None) if files else None,
+    )
+
+
+def model_download_size(cache: Path, model: str, revision: str | None = None) -> DownloadSize:
+    repository = require_repository(model)
+    options = {"cache_dir": cache, "revision": revision, "allow_patterns": MODEL_FILE_PATTERNS}
+    try:
+        cached = cached_model(repository, options)
+        if cached is not None:
+            snapshot = Path(cached)
+            files = {path for pattern in MODEL_FILE_PATTERNS for path in snapshot.glob(pattern)}
+            return DownloadSize(
+                sum(path.stat().st_size for path in files if path.is_file()), 0, snapshot.name
+            )
+        if constants.HF_HUB_OFFLINE:
+            raise TranscriptionError(MODEL_OFFLINE)
+        return inspect_snapshot(repository, options)
+    except (HfHubHTTPError, LocalEntryNotFoundError) as exc:
+        raise TranscriptionError(MODEL_DOWNLOAD_FAILED) from exc
 
 
 def download_with_progress(model, progress, patterns, *, cache_dir, revision):
@@ -136,11 +177,15 @@ def download_with_progress(model, progress, patterns, *, cache_dir, revision):
 
 def fetch_snapshot(repository, options, progress):
     if progress is None:
-        verify_download_space(repository, options)
+        inspect_snapshot(repository, options)
         return snapshot_download(repository, **options)
     progress.update("checking_model_storage", "Checking model download size and free space…")
-    expected_bytes = verify_download_space(repository, options)
-    tracker = ModelDownloadProgress(progress, expected_bytes)
+    planned = inspect_snapshot(repository, options)
+    if planned.download_bytes is not None:
+        progress.update(
+            "model_download_size", f"Model download size {format_bytes(planned.download_bytes)}."
+        )
+    tracker = ModelDownloadProgress(progress, planned.download_bytes)
     snapshot = snapshot_download(
         repository,
         tqdm_class=tracker.bar_class(),

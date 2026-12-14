@@ -2,7 +2,20 @@ const PAGE_SIZE = 200;
 const PLAYBACK_EVENTS = ["playing", "timeupdate", "seeking", "ended"];
 const elements = id => document.getElementById(id);
 
+let listeners;
+
+export function clearTranscript() {
+  listeners?.abort();
+  listeners = null;
+  elements("transcript-search").oninput = null;
+  elements("more-lines").onclick = null;
+  elements("transcript-lines").replaceChildren();
+}
+
 export function renderTranscript(data, player) {
+  clearTranscript();
+  listeners = new AbortController();
+  const {signal} = listeners;
   const search = elements("transcript-search");
   const list = elements("transcript-lines");
   const more = elements("more-lines");
@@ -48,13 +61,13 @@ export function renderTranscript(data, player) {
   for (const event of PLAYBACK_EVENTS) {
     player?.addEventListener(event, () => {
       if (player.isConnected) sync(document.activeElement !== search);
-    });
+    }, {signal});
   }
   player?.addEventListener("error", () => {
     if (!player.isConnected) return;
     draw();
     list.classList.remove("synced");
-  }, {once: true});
+  }, {once: true, signal});
   draw();
 }
 

@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 from argparse import ArgumentTypeError
+from dataclasses import asdict
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from transcriber.cli.validation import positive_number
+from transcriber.cli.validation import model_revision, positive_number
 from transcriber.ingestion.constants import MIB
+from transcriber.transcription.model_download import model_download_size
 from transcriber.transcription.model_inventory import assess_model, cached_models
 from transcriber.web.constants import FILE_ROLES, MAX_REQUEST_BYTES
 from transcriber.web.model_management import cache_directory, remove_model
@@ -41,9 +43,16 @@ def model_action(handler: Handler, method: str, path: list[str], query: dict) ->
     if method == "GET" and not path:
         handler.reply({"models": cached_models(cache)})
     elif method == "GET" and path == ["check"]:
-        handler.reply(
-            assess_model(cache, query.get("name", [""])[0], query.get("device", ["cpu"])[0])
-        )
+        name = query.get("name", [""])[0]
+        result = assess_model(cache, name, query.get("device", ["cpu"])[0])
+        if query.get("size") == ["1"]:
+            value = query.get("revision", [""])[0]
+            try:
+                revision = model_revision(value) if value else None
+            except ArgumentTypeError as exc:
+                raise RequestInvalid(str(exc)) from exc
+            result["download"] = asdict(model_download_size(cache, name, revision))
+        handler.reply(result)
     elif method == "POST" and path == ["remove"]:
         payload = json.loads(handler.rfile.read(handler.size(MAX_REQUEST_BYTES)))
         if not isinstance(payload, dict) or not isinstance(payload.get("repository"), str):

@@ -122,15 +122,16 @@ The CLI and web app use the same cache, `.cache/models/` by default. Use `--mode
 
 ```bash
 python3 start.py models list
-python3 start.py models check large-v3-turbo
+python3 start.py models list --available
+python3 start.py models check large-v3-turbo --download-size
 python3 start.py models download large-v3-turbo
 UV_OFFLINE=1 HF_HUB_OFFLINE=1 python3 start.py "recording.wav" --model large-v3-turbo
 python3 start.py models delete large-v3-turbo
 ```
 
-`check` reads local free space, memory when available, and CUDA availability with `--device cuda`. Hardware estimates are advisory. Downloads check the Hub's file sizes against free disk space and show bytes and transfer speed on stderr. Use `--model-revision COMMIT` on download and transcription to select the same exact Hub commit.
+`check` reads local free space, memory when available, and CUDA availability with `--device cuda`. Hardware estimates are advisory. Pass `--download-size` to see the model size and the files still to fetch without downloading model weights. Downloads check the Hub's file sizes against free disk space and show bytes and transfer speed on stderr. Use `--model-revision COMMIT` on download and transcription to select the same exact Hub commit.
 
-All four commands support `--json` for results. `download` also supports `--progress json` for progress events on stderr. `delete` asks for confirmation in an interactive terminal. Pass `--yes` to confirm from a script. Delete removes the named Hub model's revisions from the selected cache. Run it after jobs using that model have finished.
+`list --available` shows the built-in model names you can download. All four commands support `--json` for results. `download` also supports `--progress json` for progress events on stderr. `delete` asks for confirmation in an interactive terminal. Pass `--yes` to confirm from a script. Delete removes the named Hub model's revisions from the selected cache. Run it after jobs using that model have finished.
 
 The web **Song** option corresponds to `--song`. For playback and subtitle review outside the browser, use the CLI's timestamped SRT or WebVTT export in a compatible media player.
 

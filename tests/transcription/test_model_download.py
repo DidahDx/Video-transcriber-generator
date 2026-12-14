@@ -83,3 +83,26 @@ def test_misspelled_model_suggests_supported_name():
     assert model_download.require_repository("turbo") == model_download.require_repository(
         "large-v3-turbo"
     )
+
+
+def test_size_preflight_counts_only_missing_files_and_pins_the_revision(tmp_path, monkeypatch):
+    monkeypatch.setattr(model_download.constants, "HF_HUB_OFFLINE", False)
+    monkeypatch.setattr(model_download, "free_cache_bytes", lambda _cache: 1024**3)
+    revision = "b" * 40
+
+    def snapshot(repository, *, local_files_only=False, dry_run=False, **kwargs):
+        assert repository == "Systran/faster-whisper-small"
+        assert kwargs["revision"] == revision
+        if local_files_only:
+            raise LocalEntryNotFoundError("Incomplete cache")
+        assert dry_run
+        return [
+            SimpleNamespace(file_size=128, will_download=False, commit_hash=revision),
+            SimpleNamespace(file_size=768, will_download=True, commit_hash=revision),
+        ]
+
+    monkeypatch.setattr(model_download, "snapshot_download", snapshot)
+
+    plan = model_download.model_download_size(tmp_path, "small", revision)
+
+    assert plan == model_download.DownloadSize(896, 768, revision)

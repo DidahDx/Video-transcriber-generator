@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from transcriber.cli.arguments import add_feedback_arguments
@@ -24,7 +25,8 @@ def build_model_parser() -> argparse.ArgumentParser:
         prog="transcribe models", description="Manage local Whisper model downloads."
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    inventory = commands.add_parser("list", help="List models in the cache")
+    inventory = commands.add_parser("list", help="List cached or available models")
+    inventory.add_argument("--available", action="store_true", help="List built-in download names")
     check = commands.add_parser("check", help="Check local disk, memory and device")
     download = commands.add_parser("download", help="Cache a model without transcribing media")
     delete = commands.add_parser("delete", help="Delete the cached revisions of one model")
@@ -36,6 +38,12 @@ def build_model_parser() -> argparse.ArgumentParser:
     for command in (inventory, check, delete):
         command.add_argument("--error-format", choices=("text", "json"), default="text")
     check.add_argument("--device", choices=SUPPORTED_DEVICES, default=DEFAULT_DEVICE)
+    check.add_argument(
+        "--download-size", action="store_true", help="Check file sizes without downloading"
+    )
+    check.add_argument(
+        "--model-revision", type=model_revision, help="Exact Hub commit for size check"
+    )
     download.add_argument("--model-revision", type=model_revision, help="Exact Hub commit")
     add_feedback_arguments(download)
     delete.add_argument("--yes", action="store_true", help="Confirm deletion without prompting")
@@ -86,14 +94,24 @@ def model_command_result(args) -> dict:
 
     from transcriber.transcription.model_inventory import (
         assess_model,
+        available_model_names,
         cached_models,
         delete_cached_model,
     )
 
     if args.command == "list":
+        if args.available:
+            return {"available": available_model_names()}
         return {"models": cached_models(args.model_dir)}
     if args.command == "check":
-        return {"model": args.model, **assess_model(args.model_dir, args.model, args.device)}
+        result = {"model": args.model, **assess_model(args.model_dir, args.model, args.device)}
+        if args.download_size:
+            from transcriber.transcription.model_download import model_download_size
+
+            result["download"] = asdict(
+                model_download_size(args.model_dir, args.model, args.model_revision)
+            )
+        return result
     return {"deleted": delete_cached_model(args.model_dir, args.model)}
 
 
@@ -116,7 +134,9 @@ def download_selected_model(args) -> dict:
 def show_model_result(command: str, result: dict) -> None:
     from transcriber.feedback.rates import format_bytes
 
-    if command == "list":
+    if "available" in result:
+        print(*result["available"], sep="\n")
+    elif command == "list":
         for model in result["models"]:
             print(f"{model['name']}  {format_bytes(model['size'])}  {model['repository']}")
         if not result["models"]:
@@ -125,7 +145,12 @@ def show_model_result(command: str, result: dict) -> None:
         print(f"{result['model']}: {format_bytes(result['free_bytes'])} free in the model cache")
         if result["cached"]:
             print("A revision is cached.")
-        if result["estimated_size"] is not None:
+        if "download" in result:
+            planned = result["download"]
+            for label, key in (("Model size", "total_bytes"), ("Files to fetch", "download_bytes")):
+                amount = planned[key]
+                print(f"{label}: {format_bytes(amount) if amount is not None else 'unavailable'}")
+        elif result["estimated_size"] is not None:
             print(f"Approximate download size: {format_bytes(result['estimated_size'])}")
         if result["memory_bytes"] is not None:
             print(f"System memory: {format_bytes(result['memory_bytes'])}")
