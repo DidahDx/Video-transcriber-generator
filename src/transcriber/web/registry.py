@@ -10,6 +10,12 @@ from transcriber.web.process import cancel_process
 from transcriber.web.requests import JobRequest, RequestInvalid
 
 
+class JobBusy(RequestInvalid):
+    def __init__(self, job: Job):
+        super().__init__("A local job is already running.")
+        self.job = job
+
+
 class JobStore:
     def __init__(self, scratch: Path, base: Path, media_root: Path, allow_private: bool):
         self.scratch, self.base, self.media_root = scratch, base, media_root
@@ -39,12 +45,20 @@ class JobStore:
             self.jobs[identifier] = job
             return job
 
+    def _active_job(self) -> Job | None:
+        return next((j for j in self.jobs.values() if j.state in {"running", "cancelling"}), None)
+
+    def active_transcription(self) -> str | None:
+        with self.lock:
+            job = self._active_job()
+            return job.id if job and job.request.operation == "transcribe" else None
+
     def start(self, job: Job) -> None:
         with self.lock, job.lock:
             if job.state != "ready":
                 raise RequestInvalid("This job has already started or been cancelled.")
-            if any(j.state in {"running", "cancelling"} for j in self.jobs.values()):
-                raise RequestInvalid("Another job is running. Wait for it or cancel it first.")
+            if active := self._active_job():
+                raise JobBusy(active)
             command = job.command(self.base, self.media_root, self.allow_private)
             job.state, job.started = "running", time.monotonic()
             job.thread = threading.Thread(target=job.run, args=(command, self.base), daemon=True)

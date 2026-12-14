@@ -64,6 +64,11 @@ class Job:
                 "state": self.state,
                 "source": label,
                 "operation": self.request.operation,
+                "progress_mode": (
+                    "none"
+                    if self.request.options.get("quiet")
+                    else self.request.options.get("progress", "auto")
+                ),
                 "elapsed_seconds": round(elapsed, 1),
                 "events": list(self.events),
                 "warnings": list(self.warnings),

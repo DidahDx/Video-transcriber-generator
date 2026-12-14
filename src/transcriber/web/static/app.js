@@ -116,6 +116,11 @@ function failure(error, stopped = false) {
   el("job-title").focus();
 }
 
+function setJobAddress(id, operation) {
+  const route = inlineJob(operation) ? SCREEN_PATHS.start : SCREEN_PATHS.saved;
+  history.replaceState(null, "", route + "?job=" + encodeURIComponent(id));
+}
+
 async function follow(id, snapshot) {
   try {
     const job = snapshot || await request(jobPath(id));
@@ -136,8 +141,10 @@ async function follow(id, snapshot) {
     }
   } catch (error) {
     if (state.id !== id) return;
-    if (error.status === 404) failure(error, true);
-    else {
+    if (error.status === 404) {
+      if (currentTranscript()?.id === id) forgetTranscript();
+      failure(error, true);
+    } else {
       updateProgress("Reconnecting to the local job…");
       state.poll = setTimeout(() => follow(id), POLL_MILLISECONDS);
     }
@@ -247,7 +254,8 @@ async function start(form) {
     return;
   }
   if (form.id === "transcribe" && currentTranscript()) {
-    if (!window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
+    if (!el("job-result").hidden &&
+      !window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
     forgetTranscript();
   }
   await submitJob(form, input);
@@ -266,8 +274,7 @@ async function submitJob(form, input) {
   try {
     const {id} = await request("/jobs", "POST", input.payload);
     state.id = id;
-    const route = inlineJob(operation) ? SCREEN_PATHS.start : SCREEN_PATHS.saved;
-    history.replaceState(null, "", route + "?job=" + id);
+    setJobAddress(id, operation);
     el("cancel").disabled = false;
     for (const [role, file] of input.inputs) {
       state.uploading = upload(id, role, file, (sent, total) =>
@@ -275,6 +282,7 @@ async function submitJob(form, input) {
       await state.uploading.done;
       state.uploading = null;
     }
+    if (operation === "transcribe") rememberTranscript(id, 0);
     await request(jobPath(id) + "/start", "POST");
     await follow(id);
   } catch (error) {
@@ -284,7 +292,10 @@ async function submitJob(form, input) {
     else {
       const id = state.id;
       const job = await request(jobPath(id) + "/cancel", "POST").catch(() => null);
-      if (STOPPED.includes(job?.state)) failure(error, true);
+      if (error.code === "JOB_BUSY" && error.active_job) {
+        if (currentTranscript()?.id === id) forgetTranscript();
+        await restoreJob(error.active_job.id, error.active_job);
+      } else if (STOPPED.includes(job?.state)) failure(error, true);
       else await follow(id, job);
     }
   }
@@ -292,6 +303,7 @@ async function submitJob(form, input) {
 
 function returnToForm(reset = false) {
   clearTimeout(state.poll);
+  if (state.id && currentTranscript()?.id === state.id) forgetTranscript();
   state.id = null;
   clearTranscript();
   state.player = displayMedia(null);
@@ -370,10 +382,10 @@ function setupForm(config) {
   }
   el("cancel").addEventListener("click", stop);
   el("edit").onclick = () => returnToForm();
-  el("another").onclick = el("retry-new").onclick = () => {
+  el("retry-new").onclick = () => returnToForm(true);
+  el("another").onclick = () => {
     if (state.form?.id === "transcribe" && currentTranscript()) {
       if (!window.confirm("Clear the current transcript from this tab? Any exported files will still be available.")) return;
-      forgetTranscript();
     }
     returnToForm(true);
   };
@@ -399,10 +411,10 @@ function enableForms() {
   for (const button of el("saved").querySelectorAll('button[type="submit"]')) button.disabled = false;
 }
 
-async function restoreJob(id) {
+async function restoreJob(id, snapshot) {
   let job;
   try {
-    job = await request(jobPath(id));
+    job = snapshot || await request(jobPath(id));
   } catch (error) {
     if (error.status === 404) {
       if (currentTranscript()?.id === id) forgetTranscript();
@@ -420,6 +432,11 @@ async function restoreJob(id) {
   enableForms();
   state.id = id;
   state.form = el(inlineJob(job.operation) ? "transcribe" : job.operation);
+  state.mode = job.progress_mode || "auto";
+  if (job.operation === "transcribe" && (job.state === "running" || job.state === "cancelling")) {
+    if (currentTranscript()?.id !== id) rememberTranscript(id, 0);
+  }
+  setJobAddress(id, job.operation);
   jobView("Reconnecting to your job", job.operation, job.source);
   await follow(id, job);
 }
@@ -436,8 +453,8 @@ async function openPage() {
     pageStatus("Could not connect to the local service. Check that the launcher is running.", true);
     return;
   }
-  const id = new URLSearchParams(location.search).get("job")
-    || (page === "start" ? currentTranscript()?.id : null);
+  const id = new URLSearchParams(location.search).get("job") || (page === "start"
+    ? state.config.active_transcription || currentTranscript()?.id : null);
   if (id) await restoreJob(id);
   else {
     pageStatus();

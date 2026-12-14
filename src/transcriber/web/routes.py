@@ -14,6 +14,7 @@ from transcriber.web.constants import FILE_ROLES, MAX_REQUEST_BYTES
 from transcriber.web.model_management import cache_directory, remove_model
 from transcriber.web.page import client_config
 from transcriber.web.playback import send_playback
+from transcriber.web.registry import JobBusy
 from transcriber.web.requests import JobRequest, RequestInvalid
 
 if TYPE_CHECKING:
@@ -82,8 +83,15 @@ def job_action(handler: Handler, method, parts, query):
             raise FileNotFoundError
         handler.send_path(target)
     elif method == "POST" and path == ["start"]:
-        handler.server.store.start(job)
-        handler.reply(job.summary(), HTTPStatus.ACCEPTED)
+        try:
+            handler.server.store.start(job)
+        except JobBusy as exc:
+            handler.reply(
+                {"code": "JOB_BUSY", "message": str(exc), "active_job": exc.job.summary()},
+                HTTPStatus.CONFLICT,
+            )
+        else:
+            handler.reply(job.summary(), HTTPStatus.ACCEPTED)
     elif method == "POST" and path == ["cancel"]:
         job.cancel()
         handler.reply(job.summary())

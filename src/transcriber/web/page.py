@@ -30,6 +30,7 @@ def client_config(token, store) -> dict:
     names = available_model_names()
     return {
         "token": token,
+        "active_transcription": store.active_transcription(),
         "version": __version__,
         "options": flag_values(),
         "private_network": store.allow_private,
