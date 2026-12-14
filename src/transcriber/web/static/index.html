@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Video Transcriber</title>
-  <link rel="stylesheet" href="/static/fonts.css">
-  <link rel="stylesheet" href="/static/styles.css">
+  <title>__PAGE_TITLE__ · Video Transcriber</title>
+  <meta name="description" content="__PAGE_DESCRIPTION__">
+  <link rel="stylesheet" href="/static/__ASSET_VERSION__/styles.css">
   <script type="application/json" id="page-config">__PAGE_CONFIG__</script>
-  <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/__ASSET_VERSION__/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -19,7 +19,7 @@
     </nav>
   </header>
   <main id="main" class="shell" tabindex="-1">
-    <p id="page-status" class="hint" role="status">Connecting to the local service…</p>
+    <p id="page-status" class="hint" role="status" hidden></p>
     <a id="retry-page" href="" hidden>Try again</a>
     <noscript><p>Enable JavaScript to use the transcription controls.</p></noscript>
     <section id="start" class="surface" hidden>
@@ -41,7 +41,7 @@
           </fieldset>
           <div id="file-source" class="source-box drop">
             <label for="media">Audio or video file</label>
-            <input id="media" type="file" accept="audio/*,video/*,.mkv,.ts,.m4a,.flac,.opus,.wma,.aiff">
+            <input id="media" type="file" accept="audio/*,video/*,.mkv,.ts,.m4a,.flac,.opus,.wma,.aiff" aria-describedby="file-hint">
             <p id="file-hint" class="hint">Choose a file or drop it here. Maximum upload __MAX_UPLOAD_LABEL__.</p>
           </div>
           <div id="link-source" class="source-box" hidden>
@@ -88,14 +88,24 @@
           </div>
           <details id="model-manager">
             <summary>Manage models <span>Download or delete models</span></summary>
-            <p class="hint" id="model-manager-status" role="status"></p>
-            <h3>Downloaded models</h3>
-            <ul id="cached-models" class="model-list"></ul>
-            <p class="hint">Choose the model to download under Settings → Language and model.</p>
+            <h3>Available models</h3>
+            <div class="field">
+              <label for="model-to-download">Model to download</label>
+              <select id="model-to-download" aria-describedby="model-selected-size model-download-hint">
+                <option value="">Model from Settings</option>
+              </select>
+              <p class="hint" id="model-selected-size"></p>
+              <p class="hint" id="model-download-hint">Choose a built-in model here. For a custom model or exact revision, enter it under Settings → Language and model and choose Model from Settings.</p>
+            </div>
             <div class="action-row">
               <button class="secondary" id="check-model" type="button">Check this computer</button>
               <button class="secondary" id="download-model" type="button">Check and download model</button>
+              <button class="secondary" id="stop-model-download" type="button" hidden>Stop model download</button>
             </div>
+            <p class="hint" id="model-manager-status" role="status"></p>
+            <progress id="model-download-progress" aria-label="Model download progress" hidden></progress>
+            <h3>Downloaded models</h3>
+            <ul id="cached-models" class="model-list"></ul>
           </details>
           <details class="settings" id="settings">
             <summary>Settings <span>Language, audio, exports and diagnostics</span></summary>

@@ -21,8 +21,13 @@ class JobStore:
         with self.lock:
             if len(self.jobs) >= MAX_JOBS:
                 discarded = next(
-                    (j for j in self.jobs.values() if j.state in TERMINAL_STATES), None
-                )
+                    (
+                        j
+                        for j in self.jobs.values()
+                        if j.state in TERMINAL_STATES and j.request.operation != "transcribe"
+                    ),
+                    None,
+                ) or next((j for j in self.jobs.values() if j.state in TERMINAL_STATES), None)
                 if discarded is None:
                     raise RequestInvalid("Too many unfinished jobs. Cancel an earlier job.")
                 self.jobs.pop(discarded.id)

@@ -17,6 +17,8 @@ To apply formatting locally, run `uv run --locked --no-sync ruff format start.py
 
 The [Tests workflow](../.github/workflows/tests.yml) runs these checks on pushes and pull requests. The suite exercises the local HTTP server, audio decoding and CLI cleanup without downloading weights. Private reference tests remain opt-in.
 
+For browser startup measurements and reproduction commands, see the [web Lighthouse review](WEB_LIGHTHOUSE.md).
+
 ## Score speech and timing
 
 The CI speech smoke pins the Whisper revision, checks a known phrase and verifies the JSON file against its completion manifest. Run the same check with a cached model and the checksummed public sample from the workflow.

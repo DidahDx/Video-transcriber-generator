@@ -9,10 +9,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from transcriber.errors import TranscriptionError
+from transcriber.web.assets import STATIC_CACHE, StaticAssets
 from transcriber.web.constants import (
     API,
     ASSETS,
     HOST,
+    REQUEST_QUEUE_SIZE,
     SOCKET_TIMEOUT_SECONDS,
     TOKEN_HEADER,
 )
@@ -22,22 +24,19 @@ from transcriber.web.requests import RequestInvalid
 from transcriber.web.routes import api
 
 COOKIE = "transcriber_session"
-STATIC_TYPES = {
-    ".css": "text/css; charset=utf-8",
-    ".js": "text/javascript; charset=utf-8",
-    ".woff2": "font/woff2",
-}
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    "font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; "
+    "font-src 'self'; media-src 'self' blob:; connect-src 'self'; "
     "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 )
 
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = REQUEST_QUEUE_SIZE
 
     def __init__(self, port: int, store: JobStore):
+        self.assets = StaticAssets(ASSETS)
         super().__init__((HOST, port), Handler)
         self.store = store
         self.authority = f"{HOST}:{self.server_port}"
@@ -79,13 +78,15 @@ class Handler(BaseHTTPRequestHandler):
             and secrets.compare_digest(entry.value, self.server.token)
         )
 
-    def headers_for(self, content_type: str, size: int, *, session=False, attachment=False):
+    def headers_for(
+        self, content_type: str, size: int, *, session=False, attachment=False, cache="no-store"
+    ):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(size))
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         if session:
             self.send_header(
                 "Set-Cookie", f"{COOKIE}={self.server.token}; HttpOnly; SameSite=Strict; Path=/"
@@ -101,10 +102,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def send_page(self, screen: str):
-        data = render_page(screen, client_config(self.server.token, self.server.store))
+        config = client_config(self.server.token, self.server.store)
+        data = render_page(screen, config, self.server.assets.version)
         self.send_response(HTTPStatus.OK)
         self.headers_for("text/html; charset=utf-8", len(data), session=True)
         self.wfile.write(data)
+
+    def send_asset(self, version: str, filename: str):
+        asset = self.server.assets.get(version, filename)
+        self.send_response(HTTPStatus.OK)
+        self.headers_for(asset.content_type, len(asset.content), cache=STATIC_CACHE)
+        self.wfile.write(asset.content)
 
     def send_path(self, path: Path, *, attachment=False, content_type=None):
         if not path.is_file() or path.is_symlink():
@@ -142,11 +150,8 @@ class Handler(BaseHTTPRequestHandler):
             parts = [unquote(item) for item in parsed.path.split("/")[1:]]
             if method == "GET" and parsed.path in PAGE_SCREENS:
                 self.send_page(PAGE_SCREENS[parsed.path])
-            elif method == "GET" and len(parts) == 2 and parts[0] == "static":
-                filename = Path(parts[1])
-                if filename.name != parts[1] or filename.suffix not in STATIC_TYPES:
-                    raise FileNotFoundError
-                self.send_path(ASSETS / filename, content_type=STATIC_TYPES[filename.suffix])
+            elif method == "GET" and len(parts) == 3 and parts[0] == "static":
+                self.send_asset(parts[1], parts[2])
             elif parsed.path.startswith(f"{API}/") and self.session():
                 api(self, method, parts[1:], parse_qs(parsed.query))
             else:

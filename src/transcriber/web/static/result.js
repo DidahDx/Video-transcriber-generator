@@ -30,7 +30,7 @@ export async function showResult(job, player, isCurrent) {
   elements("more-lines").hidden = true;
   if (job.has_transcript) {
     const transcript = await request(jobPath(job.id) + "/transcript");
-    if (!isCurrent()) return;
+    if (!isCurrent()) return null;
     if (job.has_playback) player = displayMedia(audioLink(job.id), job.result.waveform);
     if (!player) showPlaybackNote(job, manifest.generation_method);
     renderTranscript(cues(transcript), player);
@@ -44,6 +44,7 @@ export async function showResult(job, player, isCurrent) {
       transcript.audio.enhancement?.preset === "reduce_rumble" && "Rumble reduced for recognition",
     ].filter(Boolean).join(" · ");
   }
+  return player;
 }
 
 function showPlaybackNote(job, method) {

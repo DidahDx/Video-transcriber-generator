@@ -3,6 +3,9 @@ from pathlib import Path
 ENGINE_DISTRIBUTION = "faster-whisper"
 DEFAULT_MODEL = "medium"
 MODEL_COMMIT_LENGTH = 40
+MODEL_FILES = ("config.json", "model.bin", "tokenizer.json", "preprocessor_config.json")
+VOCABULARY_PATTERN = "vocabulary.*"
+MODEL_FILE_PATTERNS = (*MODEL_FILES, VOCABULARY_PATTERN)
 DEFAULT_MODEL_CACHE = Path(".cache/models")
 DEFAULT_DEVICE = "cpu"
 DEFAULT_COMPUTE_TYPE = "int8"

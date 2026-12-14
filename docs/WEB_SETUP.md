@@ -85,7 +85,7 @@ uv run --offline --no-sync --no-python-downloads --python 3.12 -- python -m tran
 ### Open the site and try a short file
 
 1. When you see **Open … in your browser**, enter that address in your browser. It's usually [http://127.0.0.1:8765](http://127.0.0.1:8765). Keep the launcher window open.
-2. Choose **File**, pick a short audio or video file, and click **Transcribe**. A first job using an uncached speech model downloads its free model weights. This is separate from setup and can be a large download. You can download the model ahead of time under **Manage models → Check and download model** below the **Transcribe** button.
+2. Choose **File**, pick a short audio or video file, and click **Transcribe**. A first job using an uncached speech model downloads its free model weights. This is separate from setup and can be a large download. You can download the model ahead of time in **Manage models** below **Transcribe**. Pick a model under **Model to download**, click **Check and download model**, then click **Use** once it appears under **Downloaded models**.
 3. Once the transcript is ready, play it in the preview or choose an export. The app saves exports in the `transcripts` folder. To stop the website, return to the launcher window and press **Ctrl+C**.
 
 [Using the website](WEB_GUIDE.md)

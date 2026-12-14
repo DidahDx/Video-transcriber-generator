@@ -1,11 +1,14 @@
 import json
+import re
 from contextlib import contextmanager
 from http.client import HTTPConnection
 from threading import Thread
 
 import pytest
+from faster_whisper.utils import available_models
 
 from transcriber.transcription.constants import DEFAULT_MODEL_CACHE
+from transcriber.web.assets import StaticAssets
 from transcriber.web.registry import JobStore
 from transcriber.web.requests import JobRequest, RequestInvalid, option_arguments
 from transcriber.web.server import Server
@@ -40,9 +43,14 @@ def test_web_session_and_origin_are_required(tmp_path):
         assert b"<h1>Transcribe video<br><span>or audio</span></h1>" in html
         cookie = headers["Set-Cookie"].split(";", 1)[0]
         assert request(server, "GET", "/api/config")[0] == 404
-        config_status, _, config = request(server, "GET", "/api/config", {"Cookie": cookie})
+        config_status, config_headers, config = request(
+            server, "GET", "/api/config", {"Cookie": cookie}
+        )
         assert config_status == 200
-        options = json.loads(config)["options"]
+        assert config_headers["Cache-Control"] == "no-store"
+        settings = json.loads(config)
+        assert set(settings["model_names"]) == set(available_models())
+        options = settings["options"]
         assert options["model"] == "medium"
         assert options["reduce_rumble"] is False
         post_headers = {
@@ -69,6 +77,9 @@ def test_page_paints_requested_screen_with_bootstrap_on_first_response(tmp_path,
         status, headers, html = request(server, "GET", route)
         assert status == 200
         assert headers["Content-Type"] == "text/html; charset=utf-8"
+        assert headers["Cache-Control"] == "no-store"
+        assert b'<meta name="description" content="' in html
+        assert f'href="{route}" data-nav aria-current="page"'.encode() in html
         for name in ("start", "saved", "guide"):
             hidden = " hidden" if name != screen else ""
             assert f'<section id="{name}" class="surface"{hidden}>'.encode() in html
@@ -77,16 +88,47 @@ def test_page_paints_requested_screen_with_bootstrap_on_first_response(tmp_path,
         cookie = headers["Set-Cookie"].split(";", 1)[0]
         config = request(server, "GET", "/api/config", {"Cookie": cookie})[2]
         assert json.loads(data) == json.loads(config)
-        assert request(server, "GET", "/static/app.js")[1]["Content-Type"].startswith(
-            "text/javascript"
-        )
+        assert re.search(rb'src="/static/[a-f0-9]{64}/app\.js"', html)
+
+
+def test_web_static_assets_are_immutable_and_separate_from_session(tmp_path):
+    with local_server(tmp_path) as server:
+        _, _, html = request(server, "GET", "/")
+        prefix = re.search(rb'href="(/static/[a-f0-9]{64})/styles\.css"', html)[1].decode()
+        for filename, content_type in (
+            ("styles.css", "text/css"),
+            ("app.js", "text/javascript"),
+            ("settings.js", "text/javascript"),
+            ("instrument-sans-400.woff2", "font/woff2"),
+        ):
+            status, headers, body = request(server, "GET", f"{prefix}/{filename}")
+            assert status == 200 and body
+            assert headers["Content-Type"].startswith(content_type)
+            assert "immutable" in headers["Cache-Control"]
+            assert "Set-Cookie" not in headers
+        for path in ("/static/old/app.js", f"{prefix}/..%2Findex.html", f"{prefix}/index.html"):
+            status, headers, _ = request(server, "GET", path)
+            assert status == 404
+            assert headers["Cache-Control"] == "no-store"
+
+
+def test_static_version_changes_when_a_dependency_changes(tmp_path):
+    script = tmp_path / "dependency.js"
+    script.write_bytes(b"old")
+    before = StaticAssets(tmp_path)
+    script.write_bytes(b"new")
+    after = StaticAssets(tmp_path)
+    assert after.version != before.version
+    assert before.get(before.version, script.name).content == b"old"
+    with pytest.raises(FileNotFoundError):
+        after.get(before.version, script.name)
 
 
 def test_page_escapes_script_like_configuration_values():
     from transcriber.web.page import render_page
 
     config = {"media_root": "</script><script>alert(1)</script>"}
-    html = render_page("start", config)
+    html = render_page("start", config, "asset-version")
     assert b"</script><script>alert(1)</script>" not in html
     tag = b'<script type="application/json" id="page-config">'
     assert json.loads(html.split(tag, 1)[1].split(b"</script>", 1)[0]) == config
@@ -175,3 +217,20 @@ def test_model_inventory_and_removal_are_scoped_to_local_cache(tmp_path):
         assert (status, json.loads(body)["models"]) == (200, [])
         assert not repo.exists()
         assert (cache / "keep.txt").is_file()
+
+
+def test_auxiliary_jobs_are_evicted_before_a_completed_transcript(tmp_path, monkeypatch):
+    from transcriber.web import registry
+
+    monkeypatch.setattr(registry, "MAX_JOBS", 2)
+    store = registry.JobStore(tmp_path, tmp_path, tmp_path, False)
+    transcript = store.create(JobRequest("transcribe", "file", ""))
+    transcript.state = "completed"
+    other = store.create(JobRequest("verify", "file", ""))
+    other.state = "completed"
+
+    new = store.create(JobRequest("download-model", "file", "small"))
+
+    assert list(store.jobs) == [transcript.id, new.id]
+    assert transcript.directory.is_dir()
+    assert not other.directory.exists()

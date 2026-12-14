@@ -5,7 +5,7 @@ import numpy as np
 
 from transcriber.audio.constants import PCM_CHANNELS, PCM_DTYPE, PCM_SAMPLE_WIDTH, PCM_SCALE
 
-WAVEFORM_BARS = 40
+WAVEFORM_BARS = 512
 WAVEFORM_READ_FRAMES = 65_536
 
 
