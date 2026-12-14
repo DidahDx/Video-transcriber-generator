@@ -1,14 +1,11 @@
 const STORAGE_KEY = "transcriber.currentTranscript";
-let current;
+let current = null;
 
 export function currentTranscript() {
-  if (current !== undefined) return current;
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
     current = typeof saved?.id === "string" ? saved : null;
-  } catch {
-    current = null;
-  }
+  } catch { /* In-memory state is available if storage is blocked. */ }
   return current;
 }
 
