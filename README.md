@@ -4,6 +4,8 @@ Turn interviews, voice notes, meetings, and videos into timestamped transcripts 
 
 Speech recognition runs on your computer with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Local transcription requires no API key or per-minute fee. After setup and the first model download, you can transcribe local files offline.
 
+![Video Transcriber home screen with source options, export formats, and a timestamped transcript preview](docs/images/homepage.png)
+
 ## Setup
 
 [Download the project from GitHub](https://github.com/DidahDx/Video-transcriber-generator), install [uv](https://docs.astral.sh/uv/getting-started/installation/), and run these commands from the project folder. This installs Python 3.12 and the dependencies pinned in `uv.lock` for both interfaces.
