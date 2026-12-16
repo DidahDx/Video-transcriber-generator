@@ -48,6 +48,16 @@ If captions are unavailable, the command exits with `YOUTUBE_CAPTIONS_UNAVAILABL
 
 For singing, use `--song` to keep audio outside detected speech and give Whisper the preceding text as context within each inference window. If that produces repeated or invented phrases, try `--no-vad` on its own to keep the audio without carrying the previous text. [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md)
 
+### TikTok and link cleanup
+
+```bash
+python3 start.py "https://www.tiktok.com/@USERNAME/video/VIDEO_ID"
+```
+
+Paste a public video URL or a TikTok share link from `vm.tiktok.com`, `vt.tiktok.com` or `www.tiktok.com/t/`. Use the full video URL if a share link expires or redirects to the home page. Profiles, feeds and live streams are unsupported. Add `--song` for music.
+
+The CLI automatically removes query parameters and fragments from TikTok video links. YouTube and Twitch keep video selection and timing parameters. Short links require sending the share code to TikTok to resolve the video. Prefer a full video URL to skip that request. Direct media links retain their query parameters because downloads can depend on a signature.
+
 Twitch completed recording:
 
 ```bash
@@ -292,7 +302,7 @@ Verification prints JSON on success and returns a nonzero exit code for missing 
 
 For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Shorter inference windows can reduce memory pressure. The prepared audio and generated text still scale with recording length. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
 
-Completed YouTube/Twitch recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
+Completed YouTube, Twitch and TikTok recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
 
 ## Manual setup
 
@@ -325,7 +335,7 @@ Use the same model from the same directory. Set both variables on macOS or Linux
 UV_OFFLINE=1 HF_HUB_OFFLINE=1 uv run --locked transcribe imports/sample.wav --language en
 ```
 
-Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH for local transcription of YouTube audio. Local files, direct media URLs and Twitch do not require YouTube's JavaScript runtime.
+Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH for local transcription of YouTube audio. Local files, direct media URLs, Twitch and TikTok do not require YouTube's JavaScript runtime.
 
 PyAV wheels include FFmpeg libraries for decoding. Some platform extraction formats may additionally need a system FFmpeg executable; a playable local copy is the fallback.
 

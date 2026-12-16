@@ -7,7 +7,7 @@ The manual launch command in that guide also accepts options such as `--port 876
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.
-- **Link** accepts a YouTube or Twitch recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
+- **Link** accepts a YouTube, Twitch or TikTok recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
 - **Local path** reads an existing file from `imports/` directly. To change that folder, use `python3 start_web.py --media-root "/path/to/media"`.
 - Choose **Song** for singing or music videos. It turns off speech filtering and gives Whisper the preceding text as context within each inference window. If you have a lyric sheet, **Align lyrics I already have** preserves its wording. Lines the audio cannot support with confident timing stay untimed.
 - Select one or more formats. Pick **SRT** alone if you only need video subtitles. The completion manifest accompanies every export set.
@@ -17,6 +17,12 @@ The manual launch command in that guide also accepts options such as `--port 876
 - If the selected model needs weights, the first job downloads them automatically. In **Transcript preview**, you can follow the model data ready, the file size as it becomes available, the bytes transferred, and the measured transfer speed. Later jobs reuse cached model files.
 - On the main **Transcribe** page, open **Manage models** below the **Transcribe** button. Under **Downloaded models**, choose **Delete** next to the model and confirm to remove its cached revisions. Choose **Use** to select a downloaded model. If the model list is empty, check **Model cache subfolder** under **Settings → Language and model**. A blank field uses the default cache.
 - **Check this computer** reads free disk space, system memory where the operating system reports it, and CUDA availability if selected. The local server performs the check without an OS permission prompt or sending specs to a third party. Storage is checked again against Hub file sizes before a new download. Memory estimates are advisory because the runtime settings and recording affect actual usage.
+
+## Clean shared links
+
+Choose **Link** and paste the video URL. **Clean link** appears when sharing parameters can be removed. Click it to see the cleaned address before submitting. **Transcribe** also cleans platform links automatically. YouTube and Twitch keep video selection and time parameters. Direct media URLs keep their signatures.
+
+For TikTok, prefer the full video address containing `/@username/video/` and the video ID. Short links still send the share code to TikTok. If a short link leads to the home page, paste the full video address instead. Leave **Treat as a direct media download** unchecked for platform pages.
 
 ## Repeated lyrics and local spellings
 

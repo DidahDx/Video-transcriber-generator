@@ -29,7 +29,7 @@ def build_parser(parser_class=argparse.ArgumentParser) -> argparse.ArgumentParse
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "source", help="Local path, file:// URL, YouTube/Twitch link or direct media URL"
+        "source", help="Local path, file:// URL, YouTube, Twitch or TikTok link or direct media URL"
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     add_output_arguments(parser)

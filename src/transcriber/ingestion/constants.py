@@ -19,7 +19,21 @@ HTTP_SUCCESS_MIN = 200
 HTTP_SUCCESS_MAX = 299
 YOUTUBE_HOSTS = frozenset({"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"})
 TWITCH_HOSTS = frozenset({"twitch.tv", "www.twitch.tv", "clips.twitch.tv"})
-PLATFORM_HOSTS = YOUTUBE_HOSTS | TWITCH_HOSTS
+TIKTOK_EXTRACTOR = "TikTok"
+TIKTOK_VIDEO_HOST = "www.tiktok.com"
+TIKTOK_SHORT_HOSTS = frozenset({"vm.tiktok.com", "vt.tiktok.com"})
+TIKTOK_HOSTS = TIKTOK_SHORT_HOSTS | {"tiktok.com", TIKTOK_VIDEO_HOST, "m.tiktok.com"}
+PLATFORM_PROVIDERS = {
+    **dict.fromkeys(YOUTUBE_HOSTS, "youtube"),
+    **dict.fromkeys(TWITCH_HOSTS, "twitch"),
+    **dict.fromkeys(TIKTOK_HOSTS, "tiktok"),
+}
+PLATFORM_HOSTS = frozenset(PLATFORM_PROVIDERS)
+PLATFORM_QUERY_KEYS = {
+    "youtube": ("v", "list", "index", "t", "start", "end"),
+    "twitch": ("t", "video", "clip"),
+    "tiktok": (),
+}
 MEDIA_EXTENSIONS = frozenset(
     {
         ".mp3",

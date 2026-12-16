@@ -47,7 +47,8 @@
           <div id="link-source" class="source-box" hidden>
             <label for="url">Video or audio link</label>
             <input id="url" type="url" placeholder="https://…" spellcheck="false">
-            <p class="hint">Use a YouTube or Twitch recording, or a direct link to a media file.</p>
+            <p class="hint">Paste a YouTube, Twitch or TikTok video link, or a direct media URL. Sharing tags are removed automatically. Use a full TikTok video URL to avoid opening a share code.</p>
+            <button type="button" id="clean-link" class="text-action" hidden>Clean link</button>
             <fieldset id="youtube-method" hidden>
               <legend>YouTube source method</legend>
               <label class="check"><input type="radio" name="youtube_method" value="audio" checked>Transcribe audio</label>
@@ -165,7 +166,7 @@
       <div class="intro"><h1>Guide</h1><p>Choose the right source, settings and output for your recording.</p></div>
       <div class="guide-content panel">
         <h2>Start with a file or link</h2>
-        <p>Choose a local audio or video file, or paste a YouTube, Twitch or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
+        <p>Choose a local audio or video file, or paste a YouTube, Twitch, TikTok or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
         <p>For YouTube, audio recognition is the default. Use existing captions when you want the platform’s text and timing.</p>
         <h2>Choose what to download</h2>
         <dl><dt>TXT</dt><dd>Readable transcript with timestamps.</dd><dt>JSON</dt><dd>Structured timing, model information and speech outcome.</dd><dt>SRT</dt><dd>Subtitles for editors and media players.</dd><dt>WebVTT</dt><dd>Captions for web video.</dd><dt>Manifest</dt><dd>A checksummed record of the complete export set.</dd></dl>

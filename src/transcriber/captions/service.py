@@ -6,6 +6,7 @@ from transcriber.captions.retrieval import caption_engine, retrieve_caption_cues
 from transcriber.errors import TranscriptionError
 from transcriber.ingestion.constants import HTTP_SCHEMES, YOUTUBE_HOSTS
 from transcriber.ingestion.locations import parse_remote_url, safe_url
+from transcriber.ingestion.platform_links import clean_platform_link
 from transcriber.transcripts.models import Transcript
 from transcriber.transcripts.validation import validate_transcript
 
@@ -18,7 +19,7 @@ def is_youtube_link(value: str) -> bool:
 
 def youtube_caption_transcript(url, workdir, limits, language, feedback) -> Transcript:
     info, track, segments, checksum, extension = retrieve_caption_cues(
-        url,
+        clean_platform_link(url),
         workdir,
         limits,
         language,

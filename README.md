@@ -52,6 +52,7 @@ Omit `--language` for automatic detection. Try `--reduce-rumble` for low-frequen
 uv run --no-sync transcribe "https://example.com/recording.mp3"
 uv run --no-sync transcribe "https://www.youtube.com/watch?v=VIDEO_ID"
 uv run --no-sync transcribe "https://www.twitch.tv/videos/VOD_ID"
+uv run --no-sync transcribe "https://www.tiktok.com/@USERNAME/video/VIDEO_ID"
 ```
 
 Replace the URLs with a direct media file or a completed recording you can access. The app retrieves the audio and runs recognition locally. Online sources require internet access. For YouTube audio extraction, install Node.js or Deno and make it available on your PATH. [Node.js downloads](https://nodejs.org/en/download) · [Deno installation](https://docs.deno.com/runtime/getting_started/installation/) · [CLI troubleshooting](CLI_GUIDE.md#common-fixes)

@@ -73,3 +73,27 @@ def test_direct_media_checkbox_reaches_the_job_request(browser, tmp_path):
         with page.expect_request("**/api/jobs") as submitted:
             page.get_by_role("button", name="Transcribe", exact=True).click()
         assert submitted.value.post_data_json["options"]["direct_url"] is True
+
+
+def test_tiktok_share_link_uses_audio_recognition(browser, tmp_path):
+    from playwright.sync_api import expect
+
+    with local_server(tmp_path) as server, browser.new_context() as context:
+        page = context.new_page()
+        page.route("**/api/jobs", lambda route: route.fulfill(status=400, json={}))
+        page.goto(server.origin)
+        page.get_by_role("radio", name="Link", exact=True).check()
+        expect(page.locator("#link-source")).to_contain_text("TikTok")
+        url = "https://vm.tiktok.com/ZTest/"
+        field = page.get_by_label("Video or audio link")
+        field.fill(url + "?_r=1&_t=private#ref")
+        page.get_by_role("button", name="Clean link").click()
+        expect(field).to_have_value(url)
+        field.fill(url + "?utm_source=testing")
+        expect(page.locator("#youtube-method")).to_be_hidden()
+        with page.expect_request("**/api/jobs") as submitted:
+            page.get_by_role("button", name="Transcribe", exact=True).click()
+        payload = submitted.value.post_data_json
+        assert payload["source"] == url
+        assert payload["options"]["audio_only"] is True
+        assert not payload["options"].get("youtube_captions")

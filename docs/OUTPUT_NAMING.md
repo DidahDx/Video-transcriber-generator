@@ -18,7 +18,7 @@ transcript_20261212T140506Z_local_team-meeting_audio-asr_r0123456789ab.txt
 
 All output formats from a run share the same stem. The date/time is UTC, explicitly marked `Z`, with year/month/day first for lexical sorting. It records when the run began, not a timestamp within the recording or the video's publication date. The short token comes from a UUID and distinguishes runs started in the same second. Existing-file protection remains the final collision safeguard.
 
-YouTube/Twitch identifiers come from extractor metadata, not a guessed title. Local files use a sanitized filename stem; direct HTTP files use `url` and their filename stem. IDs keep their case. Optional `--name interview` adds a label without replacing source identity or timestamp. Each new run normally creates new files, so ordinary reruns do not need `--overwrite`.
+YouTube, Twitch and TikTok identifiers come from extractor metadata, not a guessed title. Local files use a sanitized filename stem; direct HTTP files use `url` and their filename stem. IDs keep their case. Optional `--name interview` adds a label without replacing source identity or timestamp. Each new run normally creates new files, so ordinary reruns do not need `--overwrite`.
 
 Components use ASCII letters/numbers, hyphens and underscores. Spaces and punctuation are normalized; long components get a deterministic short hash suffix so truncation does not silently conflate different names. Non-Latin-only components get a `media-<hash>` fallback; full original names remain in JSON. Prefixing with `transcript_` also prevents a bare reserved device name from becoming the filename. Keep output directories reasonably short, since complete filesystem path limits still vary.
 
@@ -34,7 +34,7 @@ ls transcripts/*_local_*.txt
 
 For reliable indexing, use JSON metadata instead of trying to parse every filename:
 
-- `source.provider`: `youtube`, `twitch`, `local` or `url`.
+- `source.provider`: `youtube`, `twitch`, `tiktok`, `local` or `url`.
 - `source.id`: original platform ID or local/direct filename stem.
 - `source.name`, `source.title`, `source.location`: source description, with URL query credentials removed.
 - `source.sha256`: full input-media hash when media was retrieved; null for caption-only runs.

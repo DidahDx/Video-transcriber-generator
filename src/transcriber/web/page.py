@@ -3,7 +3,7 @@ from html import escape
 
 from transcriber import __version__
 from transcriber.feedback.constants import BYTES_PER_GIB
-from transcriber.ingestion.constants import YOUTUBE_HOSTS
+from transcriber.ingestion.constants import PLATFORM_PROVIDERS, PLATFORM_QUERY_KEYS, YOUTUBE_HOSTS
 from transcriber.transcription.model_capacity import estimated_model_bytes
 from transcriber.transcription.model_inventory import available_model_names
 from transcriber.web.constants import ASSETS, MAX_UPLOAD_BYTES
@@ -34,6 +34,8 @@ def client_config(token, store) -> dict:
         "version": __version__,
         "options": flag_values(),
         "private_network": store.allow_private,
+        "platform_providers": PLATFORM_PROVIDERS,
+        "platform_query_keys": PLATFORM_QUERY_KEYS,
         "youtube_hosts": sorted(YOUTUBE_HOSTS),
         "media_root": str(store.media_root),
         "model_names": names,
