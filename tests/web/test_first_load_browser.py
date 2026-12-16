@@ -53,3 +53,16 @@ def test_stale_job_link_opens_an_interactive_form_on_first_navigation(browser, t
         expect(page.get_by_text("This job is no longer available.", exact=False)).to_be_visible()
         expect(page.get_by_role("button", name="Transcribe", exact=True)).to_be_enabled()
         assert page.url == server.origin + "/"
+
+
+def test_direct_media_checkbox_reaches_the_job_request(browser, tmp_path):
+    with local_server(tmp_path) as server, browser.new_context() as context:
+        page = context.new_page()
+        page.route("**/api/jobs", lambda route: route.fulfill(status=400, json={}))
+        page.goto(server.origin)
+        page.get_by_role("radio", name="Link", exact=True).check()
+        page.get_by_label("Video or audio link").fill("https://example.invalid/media")
+        page.get_by_role("checkbox", name="Treat as a direct media download").check()
+        with page.expect_request("**/api/jobs") as submitted:
+            page.get_by_role("button", name="Transcribe", exact=True).click()
+        assert submitted.value.post_data_json["options"]["direct_url"] is True

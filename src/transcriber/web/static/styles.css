@@ -150,7 +150,7 @@ summary span { font-weight: 400; color: var(--muted); margin-left: 6px; font-siz
 .field.wide { grid-column: 1 / -1; }
 .model-list { list-style: none; padding: 0; }
 .model-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-.model-list li > span { flex: 1; overflow-wrap: anywhere; }
+.model-list li > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .saved-selection { overflow-wrap: anywhere; }
 .error { color: var(--oxide); font-weight: 650; overflow-wrap: anywhere; }
 .signal { background: var(--deep); padding: 12px 13px 7px; margin: 16px 0 12px; border-radius: 8px; }

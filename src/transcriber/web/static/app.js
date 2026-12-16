@@ -137,6 +137,7 @@ async function follow(id, snapshot) {
       if (job.operation === MODEL_JOB) finishModel(job);
       else await finishResult(id, job);
     } else {
+      if (currentTranscript()?.id === id) forgetTranscript();
       failure(job.error || {cancelled: true, message: "The local job was stopped."}, true);
     }
   } catch (error) {
@@ -221,7 +222,10 @@ function collect(form) {
     }
     if (!el("youtube-method").hidden && form.elements.youtube_method.value === "captions") {
       options.youtube_captions = true;
-    } else options.audio_only = true;
+    } else {
+      options.audio_only = true;
+      if (form.elements.direct_url.checked) options.direct_url = true;
+    }
   } else {
     payload.source = el("local-path").value.trim();
     if (!payload.source) throw {message: "Enter a path within the approved local media folder."};
@@ -254,9 +258,7 @@ async function start(form) {
     return;
   }
   if (form.id === "transcribe" && currentTranscript()) {
-    if (!el("job-result").hidden &&
-      !window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
-    forgetTranscript();
+    if (!window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
   }
   await submitJob(form, input);
 }
@@ -274,7 +276,7 @@ async function submitJob(form, input) {
   try {
     const {id} = await request("/jobs", "POST", input.payload);
     state.id = id;
-    setJobAddress(id, operation);
+    if (operation !== "transcribe") setJobAddress(id, operation);
     el("cancel").disabled = false;
     for (const [role, file] of input.inputs) {
       state.uploading = upload(id, role, file, (sent, total) =>
@@ -282,8 +284,11 @@ async function submitJob(form, input) {
       await state.uploading.done;
       state.uploading = null;
     }
-    if (operation === "transcribe") rememberTranscript(id, 0);
     await request(jobPath(id) + "/start", "POST");
+    if (operation === "transcribe") {
+      rememberTranscript(id, 0);
+      setJobAddress(id, operation);
+    }
     await follow(id);
   } catch (error) {
     state.uploading = null;
@@ -292,8 +297,14 @@ async function submitJob(form, input) {
     else {
       const id = state.id;
       const job = await request(jobPath(id) + "/cancel", "POST").catch(() => null);
-      if (error.code === "JOB_BUSY" && error.active_job) {
-        if (currentTranscript()?.id === id) forgetTranscript();
+      const active = operation === "transcribe" && error.code === "JOB_BUSY" && error.active_job;
+      if (active?.operation === MODEL_JOB) {
+        failure(error, true);
+        state.reconnectDownload(active.id);
+        const previous = currentTranscript();
+        if (previous) await restoreJob(previous.id);
+        el("model-manager").scrollIntoView({block: "nearest"});
+      } else if (active?.operation === "transcribe" && !currentTranscript()) {
         await restoreJob(error.active_job.id, error.active_job);
       } else if (STOPPED.includes(job?.state)) failure(error, true);
       else await follow(id, job);
@@ -342,7 +353,7 @@ function setupForm(config) {
   configure(config);
   setupSavedFiles();
   const transcribe = el("transcribe");
-  setupModelManager(transcribe, config);
+  state.reconnectDownload = setupModelManager(transcribe, config);
   const update = () => syncSource(transcribe, config);
   transcribe.addEventListener("input", update);
   el("known-lyrics").addEventListener("click", () => {
@@ -454,7 +465,7 @@ async function openPage() {
     return;
   }
   const id = new URLSearchParams(location.search).get("job") || (page === "start"
-    ? state.config.active_transcription || currentTranscript()?.id : null);
+    ? currentTranscript()?.id || state.config.active_transcription : null);
   if (id) await restoreJob(id);
   else {
     pageStatus();

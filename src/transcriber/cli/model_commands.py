@@ -139,6 +139,8 @@ def show_model_result(command: str, result: dict) -> None:
     elif command == "list":
         for model in result["models"]:
             print(f"{model['name']}  {format_bytes(model['size'])}  {model['repository']}")
+            for revision in model["revisions"]:
+                print(f"  {revision}")
         if not result["models"]:
             print("No models downloaded in this cache.")
     elif command == "check":
