@@ -8,13 +8,13 @@ Status: specified for implementation; no upload service or user interface exists
 
 | Option | User supplies | Processing |
 | --- | --- | --- |
-| Paste link | Completed YouTube video, Twitch VOD or clip URL | Retrieve accessible audio and source metadata |
+| Paste link | Completed YouTube or TikTok video, Twitch VOD or clip URL | Retrieve accessible audio and source metadata |
 | Upload video | Proposed formats: MP4, MOV, MKV, WebM | Inspect tracks, select audio, extract it and retain video for synchronized review |
 | Upload audio | Proposed formats: MP3, WAV, M4A, FLAC, OGG, Opus | Inspect/decode audio and provide waveform/audio review |
 
 Format support is conditional on the deployed FFmpeg decoder build and the actual codec inside each container. Validate media by probing it, not by trusting a filename or browser MIME type. Reject unsupported/corrupt files and videos without audio with actionable errors.
 
-All inputs use the same audio analysis, recognition, alignment and export pipeline. Uploads are usable without a YouTube or Twitch account. Offer file selection and drag/drop. Display transfer progress separately from transcription progress.
+All inputs use the same audio analysis, recognition, alignment and export pipeline. Uploads are usable without a YouTube, Twitch or TikTok account. Offer file selection and drag/drop. Display transfer progress separately from transcription progress.
 
 ## Shared settings
 

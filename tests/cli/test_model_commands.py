@@ -1,4 +1,5 @@
 import json
+from shutil import copytree
 
 from faster_whisper.utils import available_models
 
@@ -21,7 +22,16 @@ def test_model_commands_share_a_cache_and_require_delete_confirmation(
     model_dir = ["--model-dir", str(tmp_path)]
 
     assert main(["models", "list", *model_dir, "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["models"][0]["name"] == "tiny"
+    [entry] = json.loads(capsys.readouterr().out)["models"]
+    assert entry["name"] == "tiny"
+    assert entry["revision"] == revision
+    assert entry["revisions"] == [revision]
+
+    other = "b" * 40
+    copytree(snapshot, snapshot.parent / other)
+    assert main(["models", "list", *model_dir, "--json"]) == 0
+    [entry] = json.loads(capsys.readouterr().out)["models"]
+    assert set(entry["revisions"]) == {revision, other}
     assert main(["models", "check", "tiny", *model_dir, "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["cached"] is True
     assert main(["models", "check", "tiny", *model_dir, "--download-size", "--json"]) == 0

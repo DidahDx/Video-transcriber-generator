@@ -7,7 +7,7 @@ let listeners;
 export function clearTranscript() {
   listeners?.abort();
   listeners = null;
-  elements("transcript-search").oninput = null;
+  elements("search-results").hidden = true;
   elements("more-lines").onclick = null;
   elements("transcript-lines").replaceChildren();
 }
@@ -29,6 +29,7 @@ export function renderTranscript(data, player) {
   function draw() {
     list.replaceChildren(...matches.slice(0, visible).map(cue => transcriptLine(cue, player)));
     more.hidden = visible >= matches.length;
+    list.children[selected]?.classList.add("selected-match");
   }
   function sync(follow = true) {
     const seconds = player?.currentTime;
@@ -50,17 +51,59 @@ export function renderTranscript(data, player) {
     }
   }
 
-  search.oninput = () => {
+  let selected = -1;
+  const results = elements("search-results");
+  const status = elements("match-status");
+  const previous = elements("previous-match");
+  const next = elements("next-match");
+
+  function selectMatch(index) {
+    list.children[selected]?.classList.remove("selected-match");
+    selected = index;
+    if (selected >= visible) {
+      visible = Math.ceil((selected + 1) / PAGE_SIZE) * PAGE_SIZE;
+      draw();
+      sync(false);
+    }
+    const row = list.children[selected];
+    if (row) {
+      row.classList.add("selected-match");
+      if (list.classList.contains("synced")) keepVisible(list, row);
+      else row.scrollIntoView({block: "nearest"});
+    }
+    status.textContent = matches.length ? "Match " + (index + 1) + " of " + matches.length
+      : "No matches. Try another word or clear the search.";
+    previous.hidden = next.hidden = matches.length < 2;
+    previous.disabled = index <= 0;
+    next.disabled = index >= matches.length - 1;
+  }
+
+  function filterLines() {
     const value = search.value.trim().toLocaleLowerCase();
     matches = value ? data.filter(cue => cue.text.toLocaleLowerCase().includes(value)) : data;
     visible = PAGE_SIZE;
+    selected = -1;
+    draw();
+    results.hidden = !value;
+    if (value) selectMatch(0);
+    sync(!value);
+  }
+  search.addEventListener("input", filterLines, {signal});
+  previous.addEventListener("click", () => selectMatch(selected - 1), {signal});
+  next.addEventListener("click", () => selectMatch(selected + 1), {signal});
+  elements("clear-search").addEventListener("click", () => {
+    search.value = "";
+    filterLines();
+    search.focus();
+  }, {signal});
+  more.onclick = () => {
+    visible += PAGE_SIZE;
     draw();
     sync(false);
   };
-  more.onclick = () => { visible += PAGE_SIZE; draw(); sync(false); };
   for (const event of PLAYBACK_EVENTS) {
     player?.addEventListener(event, () => {
-      if (player.isConnected) sync(document.activeElement !== search);
+      if (player.isConnected) sync(results.hidden && document.activeElement !== search);
     }, {signal});
   }
   player?.addEventListener("error", () => {

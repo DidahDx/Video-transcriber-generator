@@ -54,12 +54,27 @@ def cached_models(cache: Path) -> list[dict]:
     models = []
     names = available_model_names()
     for repo in sorted(info.repos, key=lambda item: item.repo_id.lower()):
-        if repo.repo_type == "model" and any(has_weights(revision) for revision in repo.revisions):
-            alias = next(
-                (name for name in names if model_repository(name) == repo.repo_id),
-                repo.repo_id,
-            )
-            models.append({"name": alias, "repository": repo.repo_id, "size": repo.size_on_disk})
+        if repo.repo_type != "model":
+            continue
+        revisions = sorted(
+            (item for item in repo.revisions if has_weights(item)),
+            key=lambda item: (item.last_modified, item.commit_hash),
+            reverse=True,
+        )
+        if not revisions:
+            continue
+        alias = next(
+            (name for name in names if model_repository(name) == repo.repo_id), repo.repo_id
+        )
+        models.append(
+            {
+                "name": alias,
+                "repository": repo.repo_id,
+                "size": repo.size_on_disk,
+                "revision": revisions[0].commit_hash,
+                "revisions": [item.commit_hash for item in revisions],
+            }
+        )
     return models
 
 

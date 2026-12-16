@@ -2,7 +2,7 @@ const FORMATS = [
   ["txt", "TXT · readable text"],
   ["json", "JSON · timed data"],
   ["srt", "SRT · video subtitles"],
-  ["vtt", "WebVTT · web captions"],
+  ["vtt", "WebVTT · captions"],
 ];
 
 const outputSettings = [
@@ -17,29 +17,32 @@ const groups = [
     ["language", "Language code", "text", "Blank detects automatically. Examples: en, sw, fr."],
     ["mixed_language", "Redetect language during audio", "checkbox", "Experimental. Use with automatic language and audio transcription."],
     ["model", "Recognition model", "text", "Choose a Whisper model or enter a compatible Hub ID or approved cache path."],
-    ["model_dir", "Model cache subfolder", "text", "Relative to the project’s model cache."],
-    ["model_revision", "Exact Hub revision", "text", "Optional 40-character hexadecimal commit."],
+    ["hotwords", "Recurring vocabulary", "textarea", "Names, local spellings or short phrases to listen for throughout the recording. Separate them with commas."],
     ["initial_prompt", "Vocabulary hints", "textarea", "Names or terms in the spoken language."],
   ]],
   ["Audio and timing", "Original timeline · first track", [
     ["audio_stream", "Audio track index", "number", "Zero is the first track."],
+    ["song_silence_guard", "Reduce invented lyrics during pauses", "checkbox", "Song only. May skip quiet vocals. Leave off if lyrics are missing."],
     ["detect_vocals", "Detect vocal sections", "checkbox", "Song only. Requires the offline vocal separator. See the Guide tab for setup."],
     ["reduce_rumble", "Reduce rumble", "checkbox", "Filters low-frequency noise for recognition. Playback stays unfiltered."],
     ["no_vad", "Keep audio outside detected speech", "checkbox", "Try this for singing or speech over music."],
     ["start_seconds", "Start at (seconds)", "number-any"],
     ["end_seconds", "End at (seconds)", "number-any"],
-    ["window_seconds", "Inference window (seconds)", "number", "Choose 10–120 seconds. Smaller windows can lower memory use."],
     ["align", "Refine English word timings", "checkbox"],
     ["reference", "Supplied English transcript or lyrics", "file", "Choose a text file to align known wording. Clip limit is five minutes."],
     ["anchors", "Alignment anchors", "file", "Optional JSON using line numbers and original playback seconds."],
   ]],
   ["Export files", "Filenames and destination", outputSettings.slice(0, 3)],
-  ["Limits and diagnostics", "Device, resource limits and progress", [
+  ["Advanced settings", "Model versions, performance and diagnostics", [
+    ["model_dir", "Model cache subfolder", "text", "Relative to the project’s model cache."],
+    ["model_revision", "Exact Hub revision", "text", "Optional. Pin the model to a specific version with its 40-character commit ID."],
+    ["window_seconds", "Inference window (seconds)", "number", "Choose 10–120 seconds. Smaller windows can lower memory use."],
+
     ["device", "Device", ["cpu", "cuda", "auto"]],
-    ["compute_type", "Compute type", "text", "Examples: int8, float32, float16 or default."],
+    ["compute_type", "Compute type", "text", "Controls memory use and precision. Keep the default or use a supported type such as int8 or float32."],
     ["cpu_threads", "CPU threads", "number", "Use zero to let the engine select."],
-    ["max_duration", "Maximum duration (seconds)", "number-any"],
-    ["max_download_mb", "Maximum input size (MiB)", "number-any"],
+    ["max_duration", "Maximum duration (seconds)", "number-any", "Reject longer recordings before recognition to limit processing time."],
+    ["max_download_mb", "Maximum input size (MiB)", "number-any", "Sets the file size limit. 1,024 MiB equals 1 GiB."],
     ["download_timeout", "Direct-download timeout (seconds)", "number-any"],
     ["allow_private_network", "Allow trusted private-network links", "checkbox", "Available when enabled in the local launcher."],
     ["work_dir", "Temporary workspace subfolder", "text", "Relative to the project’s .cache/web-work folder."],
@@ -83,7 +86,14 @@ function addFormats(container, checked) {
     control.value = value;
     control.defaultChecked = checked;
     label.className = "format-" + value;
-    label.append(control, text);
+    const [name, description] = text.split(" · ");
+    const detail = document.createElement("span");
+    detail.className = "format-description";
+    detail.textContent = " · " + description;
+    label.title = description;
+    const caption = document.createElement("span");
+    caption.append(name, detail);
+    label.append(control, caption);
     options.append(label);
   }
   document.getElementById(container).append(options);
@@ -93,7 +103,7 @@ function fields(definitions, config, scope) {
   const group = document.createElement("div");
   group.className = "fields";
   for (const [name, title, type, hint] of definitions) {
-    if (["reduce_rumble", "detect_vocals"].includes(name) && !Object.hasOwn(config.options, name)) continue;
+    if (["reduce_rumble", "detect_vocals", "song_silence_guard", "hotwords"].includes(name) && !Object.hasOwn(config.options, name)) continue;
     const field = document.createElement("div");
     const label = document.createElement("label");
     const identifier = scope + "-" + name;
@@ -205,15 +215,18 @@ export function syncSource(form, config) {
                       "mixed_language", "model_revision"]) form.elements[name].disabled = captions;
   form.elements.no_vad.disabled = captions || song;
   form.elements.no_vad.closest(".field").hidden = song;
-  if (form.elements.detect_vocals) {
-    form.elements.detect_vocals.disabled = captions || !song || Boolean(form.elements.reference.files?.length);
+  const automatic = !captions && !form.elements.reference.files?.length;
+  if (form.elements.hotwords) form.elements.hotwords.disabled = !automatic;
+  for (const name of ["detect_vocals", "song_silence_guard"]) {
+    if (form.elements[name]) form.elements[name].disabled = !automatic || !song;
   }
   if (form.elements.reduce_rumble) form.elements.reduce_rumble.disabled = captions;
   form.elements.allow_private_network.disabled = !config.private_network || mode !== "link";
   const language = form.elements.language.value.trim() || "Automatic language";
   const formats = selectedFormats(form).map(format => format === "vtt" ? "WebVTT" : format.toUpperCase());
-  form.querySelector("#selection").textContent =
-    [captions ? "Existing YouTube captions" : song ? "Local song transcription" : "Local recognition", language, formats.join(", ")]
-      .filter(Boolean).join(" · ");
+  const name = form.elements.model.value.trim() || config.options.model;
+  form.querySelector("#selection").textContent = captions ? "YouTube captions" :
+    !automatic ? "Align supplied text" : [name, song ? "Song" : "Speech", language].join(" · ");
+  form.querySelector("#change-model").hidden = !automatic;
   form.querySelector('button[type="submit"]').disabled = formats.length === 0;
 }

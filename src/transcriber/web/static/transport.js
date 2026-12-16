@@ -4,11 +4,11 @@ let token = "";
 export const jobPath = id => "/jobs/" + encodeURIComponent(id);
 export const audioLink = id => API + jobPath(id) + "/audio";
 
-export async function request(path, method = "GET", payload) {
+export async function request(path, method = "GET", payload, signal) {
   const headers = method === "GET" ? {} : {"X-Transcriber-Token": token};
   if (payload) headers["Content-Type"] = "application/json";
   const response = await fetch(API + path, {
-    method, headers, body: payload ? JSON.stringify(payload) : undefined,
+    method, headers, signal, body: payload ? JSON.stringify(payload) : undefined,
   });
   if (!response.ok) throw await responseError(response);
   return response.json();

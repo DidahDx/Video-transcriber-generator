@@ -106,3 +106,24 @@ def test_size_preflight_counts_only_missing_files_and_pins_the_revision(tmp_path
     plan = model_download.model_download_size(tmp_path, "small", revision)
 
     assert plan == model_download.DownloadSize(896, 768, revision)
+
+
+def test_inventory_orders_complete_revisions_and_skips_partial_files(tmp_path):
+    import os
+
+    from transcriber.transcription.model_inventory import cached_models
+
+    snapshots = tmp_path / "models--Systran--faster-whisper-small" / "snapshots"
+    for key, modified in [("a", 200), ("b", 100), ("c", 300)]:
+        snapshot = snapshots / (key * 40)
+        snapshot.mkdir(parents=True)
+        for name in model_download.REQUIRED_CACHED_MODEL_FILES:
+            path = snapshot / name
+            path.write_bytes(b"fixture")
+            os.utime(path, (modified, modified))
+            if key == "c":
+                break
+
+    [entry] = cached_models(tmp_path)
+    assert entry["revision"] == "a" * 40
+    assert entry["revisions"] == ["a" * 40, "b" * 40]

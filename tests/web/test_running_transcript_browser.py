@@ -59,7 +59,7 @@ def test_running_transcription_reconnects_after_navigation_and_can_be_stopped(
         expect(page.get_by_text(PROGRESS_MESSAGE, exact=True)).to_be_visible()
         job_address = page.url
 
-        for name in ("Guide", "Saved results", "Transcribe"):
+        for name in ("Guide", "Verify and re-export", "Transcribe"):
             navigate(page, name)
         expect(page.get_by_text(PROGRESS_MESSAGE, exact=True)).to_be_visible()
         expect(page.get_by_role("progressbar", name="Current stage progress")).to_have_attribute(

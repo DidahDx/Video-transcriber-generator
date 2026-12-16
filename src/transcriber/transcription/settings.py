@@ -8,6 +8,7 @@ from transcriber.transcription.constants import (
     DEFAULT_MODEL,
     DEFAULT_MODEL_CACHE,
     DEFAULT_WINDOW_SECONDS,
+    SONG_SILENCE_THRESHOLD_SECONDS,
 )
 
 
@@ -27,3 +28,9 @@ class RecognitionSettings:
     model_revision: str | None = None
     mixed_language: bool = False
     song: bool = False
+    hotwords: str | None = None
+    song_silence_guard: bool = False
+
+    @property
+    def silence_threshold(self) -> float | None:
+        return SONG_SILENCE_THRESHOLD_SECONDS if self.song and self.song_silence_guard else None

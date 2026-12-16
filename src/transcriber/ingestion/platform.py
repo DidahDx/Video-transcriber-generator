@@ -14,13 +14,15 @@ from transcriber.ingestion.constants import (
     JAVASCRIPT_RUNTIMES,
     PLATFORM_AUDIO_FORMAT,
     PLATFORM_OUTPUT_TEMPLATE,
+    PLATFORM_PROVIDERS,
     READ_TIMEOUT_SECONDS,
-    YOUTUBE_HOSTS,
+    TIKTOK_EXTRACTOR,
 )
 from transcriber.ingestion.extraction_errors import extraction_failure
 from transcriber.ingestion.extractor_logging import PrivateExtractorLogger
 from transcriber.ingestion.locations import parse_remote_url, safe_url
 from transcriber.ingestion.models import Source
+from transcriber.ingestion.platform_links import clean_platform_link, tiktok_video_link
 from transcriber.ingestion.platform_policy import (
     PlatformDownloadGuard,
     twitch_hls_playback_duration,
@@ -58,7 +60,12 @@ def download_platform(url: str, workdir: Path, limits: InputLimits, progress) ->
     guard = PlatformDownloadGuard(limits, progress)
     logger = PrivateExtractorLogger()
     options = platform_options(workdir, guard, logger)
-    if parse_remote_url(url).hostname.lower() in YOUTUBE_HOSTS and not options["js_runtimes"]:
+    provider = PLATFORM_PROVIDERS[parse_remote_url(url).hostname]
+    url = clean_platform_link(url)
+    if provider == "tiktok":
+        url = tiktok_video_link(url)
+        options["allowed_extractors"] = [TIKTOK_EXTRACTOR]
+    if provider == "youtube" and not options["js_runtimes"]:
         raise TranscriptionError(JAVASCRIPT_UNAVAILABLE)
     try:
         with YoutubeDL(options) as downloader:
@@ -79,7 +86,7 @@ def download_platform(url: str, workdir: Path, limits: InputLimits, progress) ->
         str(info.get("id") or DEFAULT_ONLINE_NAME),
         safe_url(url),
         info.get("title"),
-        provider="youtube" if parse_remote_url(url).hostname.lower() in YOUTUBE_HOSTS else "twitch",
+        provider=provider,
         source_id=str(info.get("id") or DEFAULT_ONLINE_NAME),
         hls_playback_duration=twitch_hls_playback_duration(info),
     )

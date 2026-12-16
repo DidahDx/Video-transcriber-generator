@@ -1,4 +1,4 @@
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from transcriber.audio.constants import SAMPLE_RATE
 from transcriber.transcription.constants import SEAM_WORD_OVERLAP_FRACTION
@@ -27,11 +27,36 @@ def trim_to_words(segment: Segment, words: list[Word]) -> Segment:
     )
 
 
-def owned_segment(segment: Segment, window: InferenceWindow) -> Segment | None:
+@dataclass
+class SongBoundary:
+    """Keep only the two observations straddling an audio window cut."""
+
+    pending: Word | None = None
+    cut: int | None = None
+
+    def include(self, word: Word, window: InferenceWindow) -> bool:
+        if window.owns(word.start, word.end):
+            return True
+        left = window.owned.start / SAMPLE_RATE
+        right = window.owned.end / SAMPLE_RATE
+        if word.start < right < word.end:
+            self.pending, self.cut = word, window.owned.end
+        if word.start < left < word.end and self.cut == window.owned.start:
+            previous, self.pending = self.pending, None
+            return previous is not None and same_word_at_seam(previous, word)
+        return False
+
+
+def owned_segment(
+    segment: Segment, window: InferenceWindow, boundary: SongBoundary | None = None
+) -> Segment | None:
     segment = offset_segment(segment, window.context.start / SAMPLE_RATE)
     if not segment.words:
         return segment if window.owns(segment.start, segment.end) else None
-    words = [word for word in segment.words if window.owns(word.start, word.end)]
+    if boundary is None:
+        words = [word for word in segment.words if window.owns(word.start, word.end)]
+    else:
+        words = [word for word in segment.words if boundary.include(word, window)]
     if not words:
         return None
     if len(words) == len(segment.words):

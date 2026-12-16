@@ -48,6 +48,16 @@ If captions are unavailable, the command exits with `YOUTUBE_CAPTIONS_UNAVAILABL
 
 For singing, use `--song` to keep audio outside detected speech and give Whisper the preceding text as context within each inference window. If that produces repeated or invented phrases, try `--no-vad` on its own to keep the audio without carrying the previous text. [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md)
 
+### TikTok and link cleanup
+
+```bash
+python3 start.py "https://www.tiktok.com/@USERNAME/video/VIDEO_ID"
+```
+
+Paste a public video URL or a TikTok share link from `vm.tiktok.com`, `vt.tiktok.com` or `www.tiktok.com/t/`. Use the full video URL if a share link expires or redirects to the home page. Profiles, feeds and live streams are unsupported. Add `--song` for music.
+
+The CLI automatically removes query parameters and fragments from TikTok video links. YouTube and Twitch keep video selection and timing parameters. Short links require sending the share code to TikTok to resolve the video. Prefer a full video URL to skip that request. Direct media links retain their query parameters because downloads can depend on a signature.
+
 Twitch completed recording:
 
 ```bash
@@ -106,6 +116,19 @@ For low-frequency noise such as mic rumble or electrical hum, try `--reduce-rumb
 python3 start.py "recording.wav" --reduce-rumble
 ```
 
+### Repeated lyrics and local spellings
+
+Song mode checks both sides of a window boundary for a lyric that both windows would otherwise discard. It keeps one observed word when the text matches and the timings overlap by at least half the longer duration. Separate repetitions keep their timestamps.
+
+Use `--hotwords` to suggest short names or phrases throughout automatic recognition. Use `--initial-prompt` for opening context. Hints can bias the result, so check unfamiliar spellings against the audio.
+
+```bash
+python3 start.py "song.wav" --song --hotwords "Kisumu, Nakuru"
+python3 start.py "song.wav" --song --song-silence-guard
+```
+
+If the model invents lyrics during a break, try `--song-silence-guard`. This optional Whisper setting checks suspicious words near pauses with a two-second silence threshold. It may skip quiet singing. Leave it off when checking for missed lyrics. The JSON engine fields `hotwords_enabled` and `hallucination_silence_threshold_seconds` record the settings. Both options require automatic audio recognition.
+
 ### Detect vocal sections in a song
 
 Download the optional 166 MB HT-Demucs checkpoint and save it as `htdemucs_fp16weights.onnx` in `.cache/models/`. A copy in the folder passed to `--model-dir` takes priority over the default. This step is separate from downloading the Whisper model. The app checks the separator file's checksum and uses it locally. [Download the pinned vocal separator](https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true)
@@ -131,6 +154,8 @@ python3 start.py models delete large-v3-turbo
 
 `check` reads local free space, memory when available, and CUDA availability with `--device cuda`. Hardware estimates are advisory. Pass `--download-size` to see the model size and the files still to fetch without downloading model weights. Downloads check the Hub's file sizes against free disk space and show bytes and transfer speed on stderr. Use `--model-revision COMMIT` on download and transcription to select the same exact Hub commit.
 
+Run `python3 start.py models list --json` to see each model’s complete cached commits in `revisions`. The first entry, also returned as `revision`, is the most recently modified complete snapshot. Partial downloads are excluded. For offline reuse, copy the full hash you want and pass `--model-revision COMMIT` with the same model and cache folder. This works even when the cache has no default branch reference.
+
 `list --available` shows the built-in model names you can download. All four commands support `--json` for results. `download` also supports `--progress json` for progress events on stderr. `delete` asks for confirmation in an interactive terminal. Pass `--yes` to confirm from a script. Delete removes the named Hub model's revisions from the selected cache. Run it after jobs using that model have finished.
 
 The web **Song** option corresponds to `--song`. For playback and subtitle review outside the browser, use the CLI's timestamped SRT or WebVTT export in a compatible media player.
@@ -148,7 +173,7 @@ Core changes are available through both interfaces. For the same source and sett
 | `--youtube-captions` | **Use existing captions** for a YouTube link |
 | `--align` | **Refine English word timings** under **Audio and timing** |
 | `--align-text` and `--alignment-anchors` | **Align lyrics I already have**, with reference and optional anchors in **Audio and timing** |
-| `--formats`, `verify-exports`, and `reexport` | **Export files** and **Saved results** |
+| `--formats`, `verify-exports`, and `reexport` | **Export files** and **Verify and re-export** |
 
 The browser has its own local path and session restrictions. See [the web interface guide](docs/WEB_GUIDE.md#equivalent-cli-options).
 
@@ -277,7 +302,7 @@ Verification prints JSON on success and returns a nonzero exit code for missing 
 
 For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Shorter inference windows can reduce memory pressure. The prepared audio and generated text still scale with recording length. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
 
-Completed YouTube/Twitch recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
+Completed YouTube, Twitch and TikTok recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
 
 ## Manual setup
 
@@ -310,7 +335,7 @@ Use the same model from the same directory. Set both variables on macOS or Linux
 UV_OFFLINE=1 HF_HUB_OFFLINE=1 uv run --locked transcribe imports/sample.wav --language en
 ```
 
-Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH for local transcription of YouTube audio. Local files, direct media URLs and Twitch do not require YouTube's JavaScript runtime.
+Python 3.12+ is required. YouTube's full audio-extraction path also needs [Node.js](https://nodejs.org/en/download) or [Deno](https://docs.deno.com/runtime/getting_started/installation/) on PATH for local transcription of YouTube audio. Local files, direct media URLs, Twitch and TikTok do not require YouTube's JavaScript runtime.
 
 PyAV wheels include FFmpeg libraries for decoding. Some platform extraction formats may additionally need a system FFmpeg executable; a playable local copy is the fallback.
 

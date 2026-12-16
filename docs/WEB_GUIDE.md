@@ -7,7 +7,7 @@ The manual launch command in that guide also accepts options such as `--port 876
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.
-- **Link** accepts a YouTube or Twitch recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
+- **Link** accepts a YouTube, Twitch or TikTok recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
 - **Local path** reads an existing file from `imports/` directly. To change that folder, use `python3 start_web.py --media-root "/path/to/media"`.
 - Choose **Song** for singing or music videos. It turns off speech filtering and gives Whisper the preceding text as context within each inference window. If you have a lyric sheet, **Align lyrics I already have** preserves its wording. Lines the audio cannot support with confident timing stay untimed.
 - Select one or more formats. Pick **SRT** alone if you only need video subtitles. The completion manifest accompanies every export set.
@@ -15,8 +15,25 @@ The manual launch command in that guide also accepts options such as `--port 876
 - For mic rumble or electrical hum, enable **Settings → Audio and timing → Reduce rumble**. Recognition and alignment use filtered audio, while the waveform and playback use the original analyzed track on the same timeline. The preset is off by default.
 - Under **Settings → Language and model → Recognition model**, choose a suggested Whisper model or enter a compatible Hugging Face model ID or approved local model cache path. Leave the field blank to use the default multilingual Whisper `medium` model.
 - If the selected model needs weights, the first job downloads them automatically. In **Transcript preview**, you can follow the model data ready, the file size as it becomes available, the bytes transferred, and the measured transfer speed. Later jobs reuse cached model files.
-- On the main **Transcribe** page, open **Manage models** below the **Transcribe** button. Under **Downloaded models**, choose **Delete** next to the model and confirm to remove its cached revisions. Choose **Use** to select a downloaded model. If the model list is empty, check **Model cache subfolder** under **Settings → Language and model**. A blank field uses the default cache.
+- On the main **Transcribe** page, open **Manage models** below the **Transcribe** button. Under **Downloaded models**, choose **Delete** next to the model and confirm to remove its cached revisions. Choose **Use** to select a downloaded model. If the model list is empty, check **Model cache subfolder** under **Settings → Advanced settings**. A blank field uses the default cache.
 - **Check this computer** reads free disk space, system memory where the operating system reports it, and CUDA availability if selected. The local server performs the check without an OS permission prompt or sending specs to a third party. Storage is checked again against Hub file sizes before a new download. Memory estimates are advisory because the runtime settings and recording affect actual usage.
+
+The action bar shows the recognition model, audio type and language. Choose **Change model** to edit recognition settings. **Manage models** shows which model is active and whether it is downloaded. The download picker selects a model to fetch. Click **Use** to activate it.
+
+On small screens, the preview moves above the input form when a job starts. The form returns after the job finishes or stops. If the controls fail to load, check the launcher and select **Try again**.
+
+## Clean shared links
+
+Choose **Link** and paste the video URL. **Clean link** appears when sharing parameters can be removed. Click it to see the cleaned address before submitting. **Transcribe** also cleans platform links automatically. YouTube and Twitch keep video selection and time parameters. Direct media URLs keep their signatures.
+
+For TikTok, prefer the full video address containing `/@username/video/` and the video ID. Short links still send the share code to TikTok. If a short link leads to the home page, paste the full video address instead. Leave **Treat as a direct media download** unchecked for platform pages.
+
+## Repeated lyrics and local spellings
+
+Choose **Song** to keep repeated words when overlapping audio windows agree on a lyric at the boundary. The app uses the timing observed in the audio.
+
+- In **Settings → Language and model → Recurring vocabulary**, enter a few names or regional spellings separated by commas. These hints apply throughout automatic recognition. Check the result against playback because hints can also introduce incorrect words.
+- In **Settings → Audio and timing**, try **Reduce invented lyrics during pauses** if words appear during instrumental breaks. This optional Song setting uses a two-second silence threshold and can miss quiet vocals. Leave it off when investigating missing lines.
 
 ## Detect vocal sections in songs
 
@@ -28,8 +45,8 @@ The scan works offline after the checkpoint and the selected speech model are av
 
 ## Download once and transcribe offline
 
-1. While connected, open **Manage models** below **Transcribe**. Under **Available models**, select **Model to download**, choose a model such as `small`, and click **Check and download model**. The list shows estimates where available. The app checks the actual model files and shows the size to fetch before asking you to confirm. For a custom model or exact revision, configure it under **Settings → Language and model** and choose **Model from Settings** in the download list.
-2. Once the model appears under **Downloaded models**, click **Use** next to it. You can then disconnect and transcribe a local file with that model. Use the same model cache folder and revision. The app checks its cache first, so the same server can keep running after you disconnect.
+1. While connected, open **Manage models** below **Transcribe**. Under **Available models**, select **Model to download**, choose a model such as `small`, and click **Check and download model**. The list shows estimates where available. The app checks the actual model files and shows the size to fetch before asking you to confirm. For a custom model, choose it under **Settings → Language and model**. To pin a version, enter **Exact Hub revision** under **Advanced settings**. Return to **Manage models** and choose **Model from Settings** in the download list.
+2. Once the model appears under **Downloaded models**, click **Use** next to it. You can then disconnect and transcribe a local file with that model. Keep the same cache folder. If several complete revisions are available, select the desired commit beside the model before clicking **Use**. By default, **Use** respects the exact revision in Settings for that model, then falls back to the most recently modified complete snapshot when the field is blank. Changing the recognition model clears the previous pin. The app checks its cache first, so the same server can keep running after you disconnect.
 
 After setup, you can [explicitly disable online model checks](WEB_SETUP.md#launch-with-model-downloads-disabled). For a custom local model, keep its tokenizer with the converted weights. Remote media still needs a connection.
 
@@ -43,12 +60,14 @@ Core changes are available through both interfaces. Use the CLI for scripts and 
 | --- | --- |
 | **Recognition model** and **Manage models** | `--model`, `--model-revision`, and `python3 start.py models --help` |
 | **Song** | `--song` |
+| **Recurring vocabulary** | `--hotwords` |
+| **Reduce invented lyrics during pauses** | `--song --song-silence-guard` |
 | **Detect vocal sections** | `--song --detect-vocals` |
 | **Reduce rumble** | `--reduce-rumble` |
 | **Use existing captions** | `--youtube-captions` |
 | **Refine English word timings** | `--align` |
 | **Align lyrics I already have** | `--align-text` and optional `--alignment-anchors` |
-| **Export files** and **Saved results** | `--formats`, `verify-exports`, and `reexport` |
+| **Export files** and **Verify and re-export** | `--formats`, `verify-exports`, and `reexport` |
 
 Transcript highlighting and audio playback are browser controls. The CLI provides the timed transcript as SRT or WebVTT for use in compatible media players. See [the matching CLI commands](../CLI_GUIDE.md#find-the-matching-web-controls).
 
@@ -56,15 +75,17 @@ Transcript highlighting and audio playback are browser controls. The CLI provide
 
 For a completed audio transcription, select **Play audio** in **Transcript preview**. The colored waveform fits the full analyzed audio into the player. Wider screens show more peak bars. The playhead and current transcript line follow playback. Click or drag on the waveform, or select a transcript timestamp, to jump to that point. With the waveform focused, the arrow keys move five seconds at a time. The audio uses the selected track and original timeline, including when you requested a time range. The local server retains up to 512 MiB of prepared audio per job in temporary storage until the job is removed or the server shuts down. Caption-only results use the platform's transcript and have no analyzed audio to play.
 
-The selected file and current stage appear in **Transcript preview**. Once processing starts, you can visit **Guide** or **Saved results** and return to **Transcribe** to see the current stage and elapsed time. Choose **Stop** in the preview to cancel the running job. If another job is already using the local worker when you submit, the app opens that job so you can follow or stop it.
+The selected file and current stage appear in **Transcript preview**. Once processing starts, you can visit **Guide** or **Verify and re-export** and return to **Transcribe** to see the current stage and elapsed time. Choose **Stop** in the preview to cancel the running job. If another tab is downloading a model when you submit, **Manage models** opens so you can follow or stop the download. If another transcription is running and this tab has no saved transcript, its progress opens in the preview.
+
+The tab remembers a model download across navigation. If the connection drops, the app retries the status check up to three times. Access errors pause polling immediately. Choose **Reconnect to download** to check again or **Stop model download** to cancel. A failed replacement keeps the previous transcript available on reload until the new transcription starts.
 
 Source and settings are locked while a transcription is preparing, running, or stopping. Wait for the file to finish uploading before navigating away. When the job completes, fails, or finishes cancelling, the input form becomes available again. The same browser tab restores the current transcription's result and playback position while the local server retains the job. Model downloads show progress under **Manage models**. The site asks for confirmation before replacing or clearing a completed transcript. Completed exports remain in `transcripts/` after the server closes.
 
-Search the transcript or download the selected formats. The waveform and playback remain available on reload while the completed job and its audio are retained by the local server.
+Search the transcript using **Find in transcript**. Use **Previous** and **Next** to move between matching lines, and **Clear search** to return to playback tracking. Download the selected formats below the transcript. The waveform and playback remain available on reload while the completed job and its audio are retained by the local server.
 
-## Use Saved results
+## Verify and re-export files
 
-Open **Saved results** to select an export from your browser's Downloads or the project's `transcripts/` folder.
+Open **Verify and re-export** to select an export from your browser's Downloads or the project's `transcripts/` folder.
 
 - For **Verify export bundle**, choose the `.manifest` and all matching exports together, then select **Verify files**.
 - For **Re-export transcript**, choose the transcript `.json`, select the output formats you want, and select **Re-export**. Download the new files when the job finishes. The new exports reuse the timestamps from the JSON.

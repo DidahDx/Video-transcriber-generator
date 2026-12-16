@@ -7,10 +7,27 @@ export function setupModelManager(form, config) {
   if (!manager) return;
   const list = manager.querySelector("#cached-models");
   const status = manager.querySelector("#model-manager-status");
-  const startDownload = setupModelDownload(manager, () => form.dispatchEvent(new Event("models-changed")));
+  const {startDownload, reconnect} = setupModelDownload(manager, () => form.dispatchEvent(new Event("models-changed")));
   const picker = manager.querySelector("#model-to-download");
   const selectedSize = manager.querySelector("#model-selected-size");
   let checking = false;
+  let inventory = [];
+  const active = manager.querySelector("#active-model");
+  form.querySelector("#change-model").onclick = () => {
+    const input = form.elements.model;
+    for (const section of form.querySelectorAll("details")) {
+      if (section.contains(input)) section.open = true;
+    }
+    input.focus();
+  };
+  function showActive() {
+    const name = form.elements.model.value.trim() || config.options.model;
+    const revision = form.elements.model_revision.value.trim();
+    const cached = inventory.some(entry => [entry.name, entry.repository].includes(name)
+      && (!revision || entry.revisions?.includes(revision)));
+    const availability = cached ? "Downloaded" : config.model_names.includes(name) ? "Download required" : "Custom model";
+    active.textContent = "Active model · " + name + " · " + availability;
+  }
   if (picker) {
     for (const name of config.model_names || []) {
       const estimate = config.model_sizes?.[name];
@@ -33,9 +50,12 @@ export function setupModelManager(form, config) {
   async function refresh() {
     const selectedCache = cache();
     list.replaceChildren();
+    active.textContent = "Checking downloaded models…";
     try {
       const {models} = await request(route("", {cache: selectedCache}));
       if (selectedCache !== cache()) return;
+      inventory = models;
+      showActive();
       if (!models.length) {
         const empty = document.createElement("li");
         empty.textContent = "No models downloaded in this cache.";
@@ -43,6 +63,7 @@ export function setupModelManager(form, config) {
       }
       for (const entry of models) list.append(modelRow(entry, selectedCache));
     } catch (error) {
+      active.textContent = "Model cache unavailable.";
       status.textContent = error.message;
     }
   }
@@ -51,10 +72,32 @@ export function setupModelManager(form, config) {
     const row = document.createElement("li");
     const label = document.createElement("span");
     label.textContent = entry.name + " · " + size(entry.size);
+    const revisions = entry.revisions || [entry.revision];
+    const commits = document.createElement("select");
+    const pinned = () => {
+      const name = form.elements.model.value.trim() || config.options.model;
+      return [entry.name, entry.repository].includes(name) ? form.elements.model_revision.value.trim() : "";
+    };
+    if (revisions.length > 1) {
+      commits.setAttribute("aria-label", "Cached revision for " + entry.name);
+      for (const hash of revisions) commits.add(new Option(hash, hash));
+      if (revisions.includes(pinned())) commits.value = pinned();
+      commits.onchange = () => { commits.dataset.chosen = commits.value; };
+      label.append(commits);
+    }
     const use = modelButton("Use", entry.name, () => {
+      const selected = commits.dataset.chosen || pinned() || entry.revision;
+      if (!revisions.includes(selected)) {
+        status.textContent = "That revision is unavailable. Clear Exact Hub revision or choose a cached revision.";
+        return;
+      }
       form.elements.model.value = entry.name;
-      form.elements.model_revision.value = "";
+      form.elements.model_revision.value = selected || "";
+      commits.value = selected;
+      delete commits.dataset.chosen;
       if (picker) picker.value = "";
+      form.dispatchEvent(new Event("input"));
+      showActive();
       showEstimate();
       status.textContent = "Selected " + entry.name + ".";
     });
@@ -110,14 +153,22 @@ export function setupModelManager(form, config) {
   }
 
   picker?.addEventListener("change", () => { status.textContent = ""; showEstimate(); });
-  form.elements.model.addEventListener("input", showEstimate);
-  form.addEventListener("reset", () => queueMicrotask(showEstimate));
+  form.elements.model.addEventListener("input", () => {
+    form.elements.model_revision.value = "";
+    showEstimate();
+  });
+  form.addEventListener("input", () => { if (manager.open) showActive(); });
+  form.addEventListener("reset", () => queueMicrotask(() => {
+    showEstimate();
+    if (manager.open) refresh();
+  }));
   showEstimate();
   manager.addEventListener("toggle", () => { if (manager.open) refresh(); });
   form.elements.model_dir.addEventListener("change", () => { if (manager.open) refresh(); });
   manager.querySelector("#check-model").onclick = () => check(false);
   manager.querySelector("#download-model").onclick = () => check(true);
   form.addEventListener("models-changed", () => { if (manager.open) refresh(); });
+  return reconnect;
 }
 
 function modelButton(action, name, handler) {

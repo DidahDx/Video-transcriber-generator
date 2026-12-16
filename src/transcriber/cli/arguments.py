@@ -56,12 +56,18 @@ def add_recognition_arguments(parser: argparse.ArgumentParser):
     )
     group.add_argument("--cpu-threads", type=nonnegative_int, default=DEFAULT_CPU_THREADS)
     group.add_argument("--no-vad", action="store_true", help="Disable speech activity filtering")
+    group.add_argument(
+        "--song-silence-guard",
+        action="store_true",
+        help="Reduce invented lyrics near pauses in Song mode",
+    )
     group.add_argument("--song", action="store_true", help="Transcribe singing over music")
     group.add_argument(
         "--detect-vocals",
         action="store_true",
         help="Use the installed offline separator to find song vocal sections",
     )
+    group.add_argument("--hotwords", help="Short vocabulary hints repeated throughout recognition")
     group.add_argument("--initial-prompt", help="Optional vocabulary/context in the audio language")
     group.add_argument(
         "--window-seconds",

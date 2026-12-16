@@ -40,7 +40,7 @@ def test_web_session_and_origin_are_required(tmp_path):
     with local_server(tmp_path) as server:
         status, headers, html = request(server, "GET", "/")
         assert status == 200
-        assert b"<h1>Transcribe video<br><span>or audio</span></h1>" in html
+        assert b"<h1>Transcribe video <br><span>or audio</span></h1>" in html
         cookie = headers["Set-Cookie"].split(";", 1)[0]
         assert request(server, "GET", "/api/config")[0] == 404
         config_status, config_headers, config = request(
@@ -88,7 +88,7 @@ def test_page_paints_requested_screen_with_bootstrap_on_first_response(tmp_path,
         cookie = headers["Set-Cookie"].split(";", 1)[0]
         config = request(server, "GET", "/api/config", {"Cookie": cookie})[2]
         assert json.loads(data) == json.loads(config)
-        assert re.search(rb'src="/static/[a-f0-9]{64}/app\.js"', html)
+        assert re.search(rb'src="/static/[a-f0-9]{64}/startup\.js"', html)
 
 
 def test_web_static_assets_are_immutable_and_separate_from_session(tmp_path):
@@ -97,6 +97,7 @@ def test_web_static_assets_are_immutable_and_separate_from_session(tmp_path):
         prefix = re.search(rb'href="(/static/[a-f0-9]{64})/styles\.css"', html)[1].decode()
         for filename, content_type in (
             ("styles.css", "text/css"),
+            ("startup.js", "text/javascript"),
             ("app.js", "text/javascript"),
             ("settings.js", "text/javascript"),
             ("instrument-sans-400.woff2", "font/woff2"),
@@ -148,11 +149,21 @@ def test_web_song_preset_passes_shared_cli_flag(tmp_path):
     from transcriber.cli.parser import parse_arguments
     from transcriber.cli.pipeline import recognition_settings
 
-    payload = {"operation": "transcribe", "options": {"song": True, "reduce_rumble": True}}
+    payload = {
+        "operation": "transcribe",
+        "options": {
+            "song": True,
+            "reduce_rumble": True,
+            "hotwords": "Kisumu",
+            "song_silence_guard": True,
+        },
+    }
     job = JobRequest.from_payload(payload)
     args = parse_arguments([*option_arguments(job.options, tmp_path, False), "recording.wav"])
     settings = recognition_settings(args)
     assert settings.model == "medium"
+    assert settings.song_silence_guard
+    assert settings.hotwords == "Kisumu"
     assert settings.song and not settings.vad
     assert args.reduce_rumble
 

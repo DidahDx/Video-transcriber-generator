@@ -2,6 +2,7 @@ import {configure, selectedFormats, settingsFor, songSettings, syncSource} from 
 import {showResult} from "./result.js";
 import {displayMedia} from "./player.js";
 import {jobPath, loadConfig, request, upload} from "./transport.js";
+import {setupLinkCleanup} from "./link_cleanup.js";
 import {setupModelManager} from "./model_manager.js";
 import {size} from "./sizes.js";
 import {setupSavedFiles} from "./saved_files.js";
@@ -41,7 +42,6 @@ function jobView(title, operation, source = "", media = null) {
   job.hidden = false;
   el("job-title").textContent = title;
   el("job-title").setAttribute("aria-level", inline ? "3" : "1");
-  el("job-title").focus();
   clearTranscript();
   state.player = displayMedia(media);
   state.stopRequested = false;
@@ -59,6 +59,8 @@ function jobView(title, operation, source = "", media = null) {
   el("model-download-summary").textContent = "";
   el("diagnostics").hidden = true;
   updateProgress(title);
+  el("job-title").focus();
+  if (inline) el("preview-panel").scrollIntoView({block: "start"});
 }
 
 function updateProgress(message, completed, total, detail = "") {
@@ -137,6 +139,7 @@ async function follow(id, snapshot) {
       if (job.operation === MODEL_JOB) finishModel(job);
       else await finishResult(id, job);
     } else {
+      if (currentTranscript()?.id === id) forgetTranscript();
       failure(job.error || {cancelled: true, message: "The local job was stopped."}, true);
     }
   } catch (error) {
@@ -212,19 +215,22 @@ function collect(form) {
   payload.mode = form.elements.mode.value;
   if (payload.mode === "file") {
     const file = el("media").files[0];
-    if (!file) throw {message: "Choose an audio or video file."};
+    if (!file) throw {field: el("media"), message: "Choose an audio or video file."};
     inputs.push(["media", file]);
   } else if (payload.mode === "link") {
     payload.source = el("url").value.trim();
     if (!el("url").checkValidity() || !/^https?:\/\//i.test(payload.source)) {
-      throw {message: "Enter a full link starting with https:// or http://."};
+      throw {field: el("url"), message: "Enter a full link starting with https:// or http://."};
     }
     if (!el("youtube-method").hidden && form.elements.youtube_method.value === "captions") {
       options.youtube_captions = true;
-    } else options.audio_only = true;
+    } else {
+      options.audio_only = true;
+      if (form.elements.direct_url.checked) options.direct_url = true;
+    }
   } else {
     payload.source = el("local-path").value.trim();
-    if (!payload.source) throw {message: "Enter a path within the approved local media folder."};
+    if (!payload.source) throw {field: el("local-path"), message: "Enter a path within the approved local media folder."};
   }
   if (!options.youtube_captions && form.elements.audio_kind.value === "song") {
     Object.assign(options, songSettings(state.config));
@@ -234,15 +240,28 @@ function collect(form) {
     if (!field.disabled && field.files[0]) inputs.push([name, field.files[0]]);
   }
   if (inputs.some(([role]) => role === "anchors") && !inputs.some(([role]) => role === "reference")) {
-    throw {message: "Choose a lyric or transcript file before adding alignment anchors."};
+    throw {field: form.elements.reference, message: "Choose a lyric or transcript file before adding alignment anchors."};
   }
   if (options.start_seconds && options.end_seconds && Number(options.end_seconds) <= Number(options.start_seconds)) {
-    throw {message: "End time must be later than start time."};
+    throw {field: form.elements.end_seconds, message: "End time must be later than start time."};
   }
   return {payload, inputs};
 }
 
+function clearValidation(form) {
+  const field = form.querySelector('[aria-invalid="true"]');
+  if (!field) return;
+  field.removeAttribute("aria-invalid");
+  const ids = field.getAttribute("aria-describedby").split(" ").filter(id => id !== "form-error");
+  if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+  else field.removeAttribute("aria-describedby");
+  const error = el("form-error");
+  error.hidden = true;
+  form.querySelector(".action-row").before(error);
+}
+
 async function start(form) {
+  clearValidation(form);
   const errorNode = form.querySelector(".error");
   errorNode.hidden = true;
   if (!form.reportValidity()) return;
@@ -251,12 +270,20 @@ async function start(form) {
   catch (error) {
     errorNode.textContent = error.message;
     errorNode.hidden = false;
+    if (error.field) {
+      const field = error.field;
+      const description = field.getAttribute("aria-describedby");
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", [description, errorNode.id].filter(Boolean).join(" "));
+      field.closest("details")?.setAttribute("open", "");
+      field.closest("#settings")?.setAttribute("open", "");
+      field.after(errorNode);
+      field.focus();
+    }
     return;
   }
   if (form.id === "transcribe" && currentTranscript()) {
-    if (!el("job-result").hidden &&
-      !window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
-    forgetTranscript();
+    if (!window.confirm("Replace the current transcript? Any exported files will still be available.")) return;
   }
   await submitJob(form, input);
 }
@@ -274,7 +301,7 @@ async function submitJob(form, input) {
   try {
     const {id} = await request("/jobs", "POST", input.payload);
     state.id = id;
-    setJobAddress(id, operation);
+    if (operation !== "transcribe") setJobAddress(id, operation);
     el("cancel").disabled = false;
     for (const [role, file] of input.inputs) {
       state.uploading = upload(id, role, file, (sent, total) =>
@@ -282,8 +309,11 @@ async function submitJob(form, input) {
       await state.uploading.done;
       state.uploading = null;
     }
-    if (operation === "transcribe") rememberTranscript(id, 0);
     await request(jobPath(id) + "/start", "POST");
+    if (operation === "transcribe") {
+      rememberTranscript(id, 0);
+      setJobAddress(id, operation);
+    }
     await follow(id);
   } catch (error) {
     state.uploading = null;
@@ -292,8 +322,14 @@ async function submitJob(form, input) {
     else {
       const id = state.id;
       const job = await request(jobPath(id) + "/cancel", "POST").catch(() => null);
-      if (error.code === "JOB_BUSY" && error.active_job) {
-        if (currentTranscript()?.id === id) forgetTranscript();
+      const active = operation === "transcribe" && error.code === "JOB_BUSY" && error.active_job;
+      if (active?.operation === MODEL_JOB) {
+        failure(error, true);
+        state.reconnectDownload(active.id);
+        const previous = currentTranscript();
+        if (previous) await restoreJob(previous.id);
+        el("model-manager").scrollIntoView({block: "nearest"});
+      } else if (active?.operation === "transcribe" && !currentTranscript()) {
         await restoreJob(error.active_job.id, error.active_job);
       } else if (STOPPED.includes(job?.state)) failure(error, true);
       else await follow(id, job);
@@ -342,8 +378,12 @@ function setupForm(config) {
   configure(config);
   setupSavedFiles();
   const transcribe = el("transcribe");
-  setupModelManager(transcribe, config);
-  const update = () => syncSource(transcribe, config);
+  setupLinkCleanup(transcribe, config);
+  state.reconnectDownload = setupModelManager(transcribe, config);
+  const update = () => {
+    clearValidation(transcribe);
+    syncSource(transcribe, config);
+  };
   transcribe.addEventListener("input", update);
   el("known-lyrics").addEventListener("click", () => {
     const field = transcribe.elements.reference;
@@ -441,7 +481,7 @@ async function restoreJob(id, snapshot) {
   await follow(id, job);
 }
 
-async function openPage() {
+export async function openPage() {
   const page = Object.keys(SCREEN_PATHS).find(key => SCREEN_PATHS[key] === location.pathname) || "start";
   show(page);
   try {
@@ -454,7 +494,7 @@ async function openPage() {
     return;
   }
   const id = new URLSearchParams(location.search).get("job") || (page === "start"
-    ? state.config.active_transcription || currentTranscript()?.id : null);
+    ? currentTranscript()?.id || state.config.active_transcription : null);
   if (id) await restoreJob(id);
   else {
     pageStatus();
@@ -469,5 +509,3 @@ window.addEventListener("pagehide", () => {
     state.player.pause();
   }
 });
-
-openPage();

@@ -8,23 +8,24 @@
   <meta name="description" content="__PAGE_DESCRIPTION__">
   <link rel="stylesheet" href="/static/__ASSET_VERSION__/styles.css">
   <script type="application/json" id="page-config">__PAGE_CONFIG__</script>
-  <script type="module" src="/static/__ASSET_VERSION__/app.js"></script>
+  <link rel="modulepreload" href="/static/__ASSET_VERSION__/app.js">
+  <script type="module" src="/static/__ASSET_VERSION__/startup.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="shell">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Video Transcriber</a>
     <nav aria-label="Main navigation">
-      <a href="/" data-nav>Transcribe</a><a href="/saved" data-nav>Saved results</a><a href="/guide" data-nav>Guide</a>
+      <a href="/" data-nav>Transcribe</a><a href="/saved" data-nav>Verify and re-export</a><a href="/guide" data-nav>Guide</a>
     </nav>
   </header>
   <main id="main" class="shell" tabindex="-1">
-    <p id="page-status" class="hint" role="status" hidden></p>
-    <a id="retry-page" href="" hidden>Try again</a>
+    <p id="page-status" class="hint" role="status">Loading controls…</p>
+    <a id="retry-page" href="">Try again</a>
     <noscript><p>Enable JavaScript to use the transcription controls.</p></noscript>
     <section id="start" class="surface" hidden>
       <div class="intro hero">
-        <h1>Transcribe video<br><span>or audio</span></h1>
+        <h1>Transcribe video <br><span>or audio</span></h1>
         <p>Get a timestamped transcript from a file or a link. Speech is recognized on this computer.</p>
         <div id="ribbon" class="ribbon" aria-hidden="true"></div>
       </div>
@@ -47,7 +48,8 @@
           <div id="link-source" class="source-box" hidden>
             <label for="url">Video or audio link</label>
             <input id="url" type="url" placeholder="https://…" spellcheck="false">
-            <p class="hint">Use a YouTube or Twitch recording, or a direct link to a media file.</p>
+            <p class="hint">Paste a YouTube, Twitch or TikTok video link, or a direct media URL. Sharing tags are removed automatically. Use a full TikTok video URL to avoid opening a share code.</p>
+            <button type="button" id="clean-link" class="text-action" hidden>Clean link</button>
             <fieldset id="youtube-method" hidden>
               <legend>YouTube source method</legend>
               <label class="check"><input type="radio" name="youtube_method" value="audio" checked>Transcribe audio</label>
@@ -84,10 +86,14 @@
           <p id="form-error" class="error" role="alert" hidden></p>
           <div class="action-row">
             <button class="primary" type="submit">Transcribe</button>
-            <p id="selection" class="hint">Local recognition · Automatic language</p>
+            <div class="selection-summary">
+              <span id="selection" class="hint"></span>
+              <button type="button" class="text-action" id="change-model">Change model</button>
+            </div>
           </div>
           <details id="model-manager">
             <summary>Manage models <span>Download or delete models</span></summary>
+            <p id="active-model" class="hint" role="status"></p>
             <h3>Available models</h3>
             <div class="field">
               <label for="model-to-download">Model to download</label>
@@ -95,11 +101,12 @@
                 <option value="">Model from Settings</option>
               </select>
               <p class="hint" id="model-selected-size"></p>
-              <p class="hint" id="model-download-hint">Choose a built-in model here. For a custom model or exact revision, enter it under Settings → Language and model and choose Model from Settings.</p>
+              <p class="hint" id="model-download-hint">Downloading keeps your active model. Choose Use under Downloaded models to switch.</p>
             </div>
             <div class="action-row">
               <button class="secondary" id="check-model" type="button">Check this computer</button>
               <button class="secondary" id="download-model" type="button">Check and download model</button>
+              <button class="secondary" id="retry-model-download" type="button" hidden>Reconnect to download</button>
               <button class="secondary" id="stop-model-download" type="button" hidden>Stop model download</button>
             </div>
             <p class="hint" id="model-manager-status" role="status"></p>
@@ -108,7 +115,7 @@
             <ul id="cached-models" class="model-list"></ul>
           </details>
           <details class="settings" id="settings">
-            <summary>Settings <span>Language, audio, exports and diagnostics</span></summary>
+            <summary>Settings <span>Language, audio, exports and advanced settings</span></summary>
             <div id="setting-groups"></div>
             <button type="reset" class="secondary">Reset to defaults</button>
           </details>
@@ -132,7 +139,7 @@
 
     <section id="saved" class="surface" hidden>
       <div class="intro">
-        <h1>Saved results</h1>
+        <h1>Verify and re-export</h1>
         <p>Choose files from your Downloads or the project's <code>transcripts/</code> folder. If you don't have an export yet, <a href="/">start a transcription</a> and save the files from Transcript preview.</p>
       </div>
       <div class="saved-grid">
@@ -164,7 +171,7 @@
       <div class="intro"><h1>Guide</h1><p>Choose the right source, settings and output for your recording.</p></div>
       <div class="guide-content panel">
         <h2>Start with a file or link</h2>
-        <p>Choose a local audio or video file, or paste a YouTube, Twitch or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
+        <p>Choose a local audio or video file, or paste a YouTube, Twitch, TikTok or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
         <p>For YouTube, audio recognition is the default. Use existing captions when you want the platform’s text and timing.</p>
         <h2>Choose what to download</h2>
         <dl><dt>TXT</dt><dd>Readable transcript with timestamps.</dd><dt>JSON</dt><dd>Structured timing, model information and speech outcome.</dd><dt>SRT</dt><dd>Subtitles for editors and media players.</dd><dt>WebVTT</dt><dd>Captions for web video.</dd><dt>Manifest</dt><dd>A checksummed record of the complete export set.</dd></dl>
@@ -177,7 +184,7 @@
         <p><a href="https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true">Download HT-Demucs model (166 MB)</a></p>
         <p>Choose Song, then turn on Detect vocal sections under Settings → Audio and timing. The scan runs locally on CPU and supports tracks up to 15 minutes. Playback uses the original audio.</p>
         <h2>Check or reuse an earlier result</h2>
-        <p>Open <a href="/saved">Saved results</a> to verify a manifest and its files, or to regenerate selected formats from a transcript JSON without transcribing the media again.</p>
+        <p>Open <a href="/saved">Verify and re-export</a> to verify a manifest and its files, or to regenerate selected formats from a transcript JSON without transcribing the media again.</p>
         <h2>If it stops or finds no speech</h2>
         <p>Follow the recovery action next to the error. With no speech, you can still download the completed exports. Check the chosen audio track, the selected time range and speech filtering before retrying.</p>
         <p id="version" class="hint"></p>
@@ -214,6 +221,14 @@
           <div id="transcript-tools" hidden>
             <label for="transcript-search">Find in transcript</label>
             <input id="transcript-search" type="search" placeholder="Search words or phrases">
+            <div id="search-results" hidden>
+              <p id="match-status" class="hint" role="status"></p>
+              <div class="action-row">
+                <button type="button" class="secondary" id="previous-match">Previous</button>
+                <button type="button" class="secondary" id="next-match">Next</button>
+                <button type="button" class="text-action" id="clear-search">Clear search</button>
+              </div>
+            </div>
           </div>
           <ol id="transcript-lines"></ol>
           <button class="secondary" id="more-lines" type="button" hidden>Show more</button>

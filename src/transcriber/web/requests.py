@@ -7,6 +7,7 @@ from urllib.parse import unquote, urlsplit
 from transcriber.cli.parser import build_parser
 from transcriber.exporting.constants import DEFAULT_OUTPUT_DIRECTORY
 from transcriber.ingestion.locations import parse_remote_url
+from transcriber.ingestion.platform_links import clean_platform_link
 from transcriber.transcription.constants import DEFAULT_MODEL_CACHE
 from transcriber.web.constants import DEFAULT_WEB_WORK_ROOT, OPERATIONS
 
@@ -16,6 +17,7 @@ FLAG_SWITCHES = frozenset(
         "overwrite",
         "no_vad",
         "song",
+        "song_silence_guard",
         "detect_vocals",
         "reduce_rumble",
         "align",
@@ -82,7 +84,10 @@ class JobRequest:
             raise RequestInvalid("Select a supported diagnostic format.")
         request = cls(operation, mode, source.strip(), options)
         if operation == "transcribe" and mode == "link":
-            parse_remote_url(request.source)
+            if options.get("direct_url"):
+                parse_remote_url(request.source)
+            else:
+                request.source = clean_platform_link(request.source)
         return request
 
 

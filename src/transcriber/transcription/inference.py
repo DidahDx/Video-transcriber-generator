@@ -15,7 +15,7 @@ from transcriber.transcription.constants import (
 )
 from transcriber.transcription.pcm import read_prepared_samples
 from transcriber.transcription.settings import RecognitionSettings
-from transcriber.transcription.stitching import append_window, owned_segment
+from transcriber.transcription.stitching import SongBoundary, append_window, owned_segment
 from transcriber.transcription.windows import InferenceWindow, SampleRange, inference_windows
 from transcriber.transcripts.models import Segment
 from transcriber.transcripts.validation import validate_boundary, validate_words
@@ -56,7 +56,7 @@ class WindowRecognition:
             metadata["duration_after_vad_seconds"] = None
 
 
-def recognize_window(model, samples, window: InferenceWindow, settings, language):
+def recognize_window(model, samples, window: InferenceWindow, settings, language, boundary=None):
     stream, info = model.transcribe(
         samples,
         language=language,
@@ -67,6 +67,8 @@ def recognize_window(model, samples, window: InferenceWindow, settings, language
         condition_on_previous_text=settings.song,
         multilingual=settings.mixed_language,
         initial_prompt=settings.initial_prompt,
+        hotwords=settings.hotwords,
+        hallucination_silence_threshold=settings.silence_threshold,
     )
     segments = []
     previous_start = 0.0
@@ -79,7 +81,7 @@ def recognize_window(model, samples, window: InferenceWindow, settings, language
             raise TranscriptionError(TIMESTAMP_INVALID)
         validate_words(segment, window.context.seconds)
         previous_start = segment.start
-        owned = owned_segment(segment, window)
+        owned = owned_segment(segment, window, boundary)
         if owned is not None:
             segments.append(owned)
     return segments, info
@@ -95,6 +97,7 @@ def recognize_windows(
     windows: Iterator[InferenceWindow] | None = None,
 ) -> WindowRecognition:
     result = WindowRecognition()
+    boundary = SongBoundary() if settings.song else None
     model = None
     if windows is None:
         windows = inference_windows(audio, selected, settings.window_seconds)
@@ -121,7 +124,7 @@ def recognize_windows(
                 selected.seconds,
                 "audio_seconds",
             )
-            segments, info = recognize_window(model, samples, window, settings, language)
+            segments, info = recognize_window(model, samples, window, settings, language, boundary)
             result.accept(segments, info)
         del samples
         progress.update(
