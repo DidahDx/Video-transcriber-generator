@@ -41,6 +41,8 @@ def test_manage_models_can_request_small_when_medium_is_the_default(browser, tmp
         for model in ("tiny", "base", "small", "medium", "large-v2", "distil-small.en"):
             expect(picker.locator(f'option[value="{model}"]')).to_contain_text(model)
         picker.select_option("small")
+        expect(page.locator("#selection")).to_contain_text("medium")
+        expect(page.locator("#active-model")).to_contain_text("medium · Download required")
         expect(page.locator("#model-selected-size")).to_have_text(
             "Approximate model size 464.0 MiB."
         )
@@ -98,6 +100,7 @@ def test_use_downloaded_model_keeps_the_revision_needed_offline(browser, tmp_pat
         page.locator("#settings > summary").click()
         page.locator("#setting-groups summary").filter(has_text="Language and model").click()
         page.get_by_label("Recognition model", exact=True).fill("small")
+        page.locator("#setting-groups summary").filter(has_text="Advanced settings").click()
         page.get_by_label("Exact Hub revision").fill(revision)
         page.locator("#model-manager > summary").click()
         use = page.get_by_role("button", name="Use small", exact=True)
@@ -105,6 +108,8 @@ def test_use_downloaded_model_keeps_the_revision_needed_offline(browser, tmp_pat
         model = page.get_by_label("Recognition model", exact=True)
         selected = page.get_by_label("Exact Hub revision")
         expect(model).to_have_value("small")
+        expect(page.locator("#selection")).to_contain_text("small")
+        expect(page.locator("#active-model")).to_contain_text("small · Downloaded")
         settings = RecognitionSettings(
             model=model.input_value(),
             model_dir=cache,

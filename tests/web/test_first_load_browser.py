@@ -5,7 +5,7 @@ from tests.web.test_web import local_server
 
 @pytest.mark.parametrize(
     ("route", "heading"),
-    [("/", "Transcribe video or audio"), ("/saved", "Saved results"), ("/guide", "Guide")],
+    [("/", "Transcribe video or audio"), ("/saved", "Verify and re-export"), ("/guide", "Guide")],
 )
 def test_first_navigation_shows_correct_content_before_javascript(
     browser, tmp_path, route, heading

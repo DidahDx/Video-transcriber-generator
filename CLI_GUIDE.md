@@ -173,7 +173,7 @@ Core changes are available through both interfaces. For the same source and sett
 | `--youtube-captions` | **Use existing captions** for a YouTube link |
 | `--align` | **Refine English word timings** under **Audio and timing** |
 | `--align-text` and `--alignment-anchors` | **Align lyrics I already have**, with reference and optional anchors in **Audio and timing** |
-| `--formats`, `verify-exports`, and `reexport` | **Export files** and **Saved results** |
+| `--formats`, `verify-exports`, and `reexport` | **Export files** and **Verify and re-export** |
 
 The browser has its own local path and session restrictions. See [the web interface guide](docs/WEB_GUIDE.md#equivalent-cli-options).
 

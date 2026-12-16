@@ -16,7 +16,7 @@ PAGE_METADATA = {
         "Transcribe audio or video on this computer and export timestamped transcripts.",
     ),
     "saved": (
-        "Saved results",
+        "Verify and re-export",
         "Verify a local export bundle or convert an existing transcript JSON to another format.",
     ),
     "guide": (

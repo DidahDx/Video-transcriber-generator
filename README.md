@@ -70,7 +70,7 @@ uv run --no-sync python -m transcriber.web
 1. Open the address printed in the terminal, usually `http://127.0.0.1:8765`.
 2. Choose **File** to upload an audio or video file, **Link** to paste a URL, or **Local path** to read from the project's `imports/` folder.
 3. Choose **Speech** or **Song**, select your export formats, and click **Transcribe**.
-4. In **Transcript preview**, play or seek through the audio and save the exports. Use **Saved results** to verify a bundle or create new formats from transcript JSON.
+4. In **Transcript preview**, play or seek through the audio and save the exports. Use **Verify and re-export** to verify a bundle or create new formats from transcript JSON.
 
 Keep the terminal open while you use the app. Press **Ctrl+C** there to stop the server. See the [full web guide](docs/WEB_GUIDE.md) for playback, model downloads, offline launch, and advanced settings.
 

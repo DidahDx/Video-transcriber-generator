@@ -39,7 +39,7 @@ def test_completed_transcript_survives_navigation_and_accidental_clear(
         page.locator("#player audio").evaluate("audio => { audio.currentTime = 1.5; }")
 
         navigation = page.get_by_role("navigation", name="Main navigation")
-        for name in ("Guide", "Saved results"):
+        for name in ("Guide", "Verify and re-export"):
             navigation.get_by_role("link", name=name, exact=True).click()
         if other_tab_running:
             other = server.store.create(JobRequest("transcribe", "file", "other.wav"))

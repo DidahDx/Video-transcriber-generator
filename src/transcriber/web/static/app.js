@@ -42,7 +42,6 @@ function jobView(title, operation, source = "", media = null) {
   job.hidden = false;
   el("job-title").textContent = title;
   el("job-title").setAttribute("aria-level", inline ? "3" : "1");
-  el("job-title").focus();
   clearTranscript();
   state.player = displayMedia(media);
   state.stopRequested = false;
@@ -60,6 +59,8 @@ function jobView(title, operation, source = "", media = null) {
   el("model-download-summary").textContent = "";
   el("diagnostics").hidden = true;
   updateProgress(title);
+  el("job-title").focus();
+  if (inline) el("preview-panel").scrollIntoView({block: "start"});
 }
 
 function updateProgress(message, completed, total, detail = "") {
@@ -214,12 +215,12 @@ function collect(form) {
   payload.mode = form.elements.mode.value;
   if (payload.mode === "file") {
     const file = el("media").files[0];
-    if (!file) throw {message: "Choose an audio or video file."};
+    if (!file) throw {field: el("media"), message: "Choose an audio or video file."};
     inputs.push(["media", file]);
   } else if (payload.mode === "link") {
     payload.source = el("url").value.trim();
     if (!el("url").checkValidity() || !/^https?:\/\//i.test(payload.source)) {
-      throw {message: "Enter a full link starting with https:// or http://."};
+      throw {field: el("url"), message: "Enter a full link starting with https:// or http://."};
     }
     if (!el("youtube-method").hidden && form.elements.youtube_method.value === "captions") {
       options.youtube_captions = true;
@@ -229,7 +230,7 @@ function collect(form) {
     }
   } else {
     payload.source = el("local-path").value.trim();
-    if (!payload.source) throw {message: "Enter a path within the approved local media folder."};
+    if (!payload.source) throw {field: el("local-path"), message: "Enter a path within the approved local media folder."};
   }
   if (!options.youtube_captions && form.elements.audio_kind.value === "song") {
     Object.assign(options, songSettings(state.config));
@@ -239,15 +240,28 @@ function collect(form) {
     if (!field.disabled && field.files[0]) inputs.push([name, field.files[0]]);
   }
   if (inputs.some(([role]) => role === "anchors") && !inputs.some(([role]) => role === "reference")) {
-    throw {message: "Choose a lyric or transcript file before adding alignment anchors."};
+    throw {field: form.elements.reference, message: "Choose a lyric or transcript file before adding alignment anchors."};
   }
   if (options.start_seconds && options.end_seconds && Number(options.end_seconds) <= Number(options.start_seconds)) {
-    throw {message: "End time must be later than start time."};
+    throw {field: form.elements.end_seconds, message: "End time must be later than start time."};
   }
   return {payload, inputs};
 }
 
+function clearValidation(form) {
+  const field = form.querySelector('[aria-invalid="true"]');
+  if (!field) return;
+  field.removeAttribute("aria-invalid");
+  const ids = field.getAttribute("aria-describedby").split(" ").filter(id => id !== "form-error");
+  if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+  else field.removeAttribute("aria-describedby");
+  const error = el("form-error");
+  error.hidden = true;
+  form.querySelector(".action-row").before(error);
+}
+
 async function start(form) {
+  clearValidation(form);
   const errorNode = form.querySelector(".error");
   errorNode.hidden = true;
   if (!form.reportValidity()) return;
@@ -256,6 +270,16 @@ async function start(form) {
   catch (error) {
     errorNode.textContent = error.message;
     errorNode.hidden = false;
+    if (error.field) {
+      const field = error.field;
+      const description = field.getAttribute("aria-describedby");
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", [description, errorNode.id].filter(Boolean).join(" "));
+      field.closest("details")?.setAttribute("open", "");
+      field.closest("#settings")?.setAttribute("open", "");
+      field.after(errorNode);
+      field.focus();
+    }
     return;
   }
   if (form.id === "transcribe" && currentTranscript()) {
@@ -356,7 +380,10 @@ function setupForm(config) {
   const transcribe = el("transcribe");
   setupLinkCleanup(transcribe, config);
   state.reconnectDownload = setupModelManager(transcribe, config);
-  const update = () => syncSource(transcribe, config);
+  const update = () => {
+    clearValidation(transcribe);
+    syncSource(transcribe, config);
+  };
   transcribe.addEventListener("input", update);
   el("known-lyrics").addEventListener("click", () => {
     const field = transcribe.elements.reference;
@@ -454,7 +481,7 @@ async function restoreJob(id, snapshot) {
   await follow(id, job);
 }
 
-async function openPage() {
+export async function openPage() {
   const page = Object.keys(SCREEN_PATHS).find(key => SCREEN_PATHS[key] === location.pathname) || "start";
   show(page);
   try {
@@ -482,5 +509,3 @@ window.addEventListener("pagehide", () => {
     state.player.pause();
   }
 });
-
-openPage();
