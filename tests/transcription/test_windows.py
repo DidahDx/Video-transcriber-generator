@@ -62,9 +62,11 @@ def test_only_song_profile_conditions_on_preceding_text(song):
         SimpleNamespace(transcribe=transcribe),
         np.ones(SAMPLE_RATE),
         InferenceWindow(region, region),
-        RecognitionSettings(song=song, vad=not song),
+        RecognitionSettings(song=song, vad=not song, hotwords="Kisumu", song_silence_guard=song),
         "en",
     )
+    assert calls[0]["hallucination_silence_threshold"] == (2.0 if song else None)
+    assert calls[0]["hotwords"] == "Kisumu"
     assert calls[0]["condition_on_previous_text"] is song
     assert calls[0]["vad_filter"] is not song
 
@@ -171,3 +173,30 @@ def test_window_cli_rejects_invalid_ranges_or_sizes(flags):
     with pytest.raises(SystemExit) as error:
         parse_arguments(["video.mp4", *flags])
     assert error.value.code == 2
+
+
+@pytest.mark.parametrize(("second_word", "expected"), [(" oh", 3), (" no", 2)])
+def test_song_recovers_shared_boundary_word_without_losing_repetitions(
+    continuous_pcm, monkeypatch, feedback, second_word, expected
+):
+    stub_model(
+        monkeypatch,
+        [
+            [provider_segment((" Oh", 9, 9.4), (" oh", 9.8, 10.3))],
+            [provider_segment((second_word, 1.7, 2.2), (" oh", 2.6, 3))],
+            [],
+        ],
+    )
+    result = transcribe_audio(
+        continuous_pcm,
+        {},
+        metadata(),
+        RecognitionSettings(window_seconds=10, song=True, vad=False),
+        feedback,
+    )
+    words = [word for segment in result.segments for word in segment.words]
+    assert len(words) == expected
+    assert words[0].start == 9
+    if expected == 3:
+        assert (words[1].start, words[1].end) == pytest.approx((9.7, 10.2))
+    assert words[-1].start == pytest.approx(10.6)

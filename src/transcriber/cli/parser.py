@@ -64,6 +64,10 @@ def parse_arguments(argv: list[str] | None = None, *, parser=None):
             parser.error("The current forced aligner supports English (--language en)")
     if args.youtube_captions and args.direct_url:
         parser.error("--youtube-captions cannot be combined with --direct-url")
+    if args.song_silence_guard and (not args.song or args.align_text or args.youtube_captions):
+        parser.error("--song-silence-guard requires --song with automatic audio transcription")
+    if args.hotwords and (args.align_text or args.youtube_captions):
+        parser.error("--hotwords requires automatic audio transcription")
     if args.detect_vocals and (not args.song or args.align_text or args.youtube_captions):
         parser.error("--detect-vocals requires --song with automatic audio transcription")
     if args.youtube_captions and args.song:

@@ -31,6 +31,8 @@ def engine_metadata(settings: RecognitionSettings) -> dict:
         "name": ENGINE_DISTRIBUTION,
         "version": version(ENGINE_DISTRIBUTION),
         "model": settings.model,
+        "hallucination_silence_threshold_seconds": settings.silence_threshold,
+        "hotwords_enabled": bool(settings.hotwords),
         "audio_profile": "song" if settings.song else "speech",
         "model_provenance": None,
         "device_requested": settings.device,

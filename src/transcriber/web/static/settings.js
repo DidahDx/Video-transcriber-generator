@@ -19,10 +19,12 @@ const groups = [
     ["model", "Recognition model", "text", "Choose a Whisper model or enter a compatible Hub ID or approved cache path."],
     ["model_dir", "Model cache subfolder", "text", "Relative to the project’s model cache."],
     ["model_revision", "Exact Hub revision", "text", "Optional 40-character hexadecimal commit."],
+    ["hotwords", "Recurring vocabulary", "textarea", "Names, local spellings or short phrases to listen for throughout the recording. Separate them with commas."],
     ["initial_prompt", "Vocabulary hints", "textarea", "Names or terms in the spoken language."],
   ]],
   ["Audio and timing", "Original timeline · first track", [
     ["audio_stream", "Audio track index", "number", "Zero is the first track."],
+    ["song_silence_guard", "Reduce invented lyrics during pauses", "checkbox", "Song only. May skip quiet vocals. Leave off if lyrics are missing."],
     ["detect_vocals", "Detect vocal sections", "checkbox", "Song only. Requires the offline vocal separator. See the Guide tab for setup."],
     ["reduce_rumble", "Reduce rumble", "checkbox", "Filters low-frequency noise for recognition. Playback stays unfiltered."],
     ["no_vad", "Keep audio outside detected speech", "checkbox", "Try this for singing or speech over music."],
@@ -93,7 +95,7 @@ function fields(definitions, config, scope) {
   const group = document.createElement("div");
   group.className = "fields";
   for (const [name, title, type, hint] of definitions) {
-    if (["reduce_rumble", "detect_vocals"].includes(name) && !Object.hasOwn(config.options, name)) continue;
+    if (["reduce_rumble", "detect_vocals", "song_silence_guard", "hotwords"].includes(name) && !Object.hasOwn(config.options, name)) continue;
     const field = document.createElement("div");
     const label = document.createElement("label");
     const identifier = scope + "-" + name;
@@ -205,8 +207,10 @@ export function syncSource(form, config) {
                       "mixed_language", "model_revision"]) form.elements[name].disabled = captions;
   form.elements.no_vad.disabled = captions || song;
   form.elements.no_vad.closest(".field").hidden = song;
-  if (form.elements.detect_vocals) {
-    form.elements.detect_vocals.disabled = captions || !song || Boolean(form.elements.reference.files?.length);
+  const automatic = !captions && !form.elements.reference.files?.length;
+  if (form.elements.hotwords) form.elements.hotwords.disabled = !automatic;
+  for (const name of ["detect_vocals", "song_silence_guard"]) {
+    if (form.elements[name]) form.elements[name].disabled = !automatic || !song;
   }
   if (form.elements.reduce_rumble) form.elements.reduce_rumble.disabled = captions;
   form.elements.allow_private_network.disabled = !config.private_network || mode !== "link";

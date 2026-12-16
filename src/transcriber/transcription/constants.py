@@ -14,6 +14,7 @@ SUPPORTED_DEVICES = ("cpu", "cuda", "auto")
 BEAM_SIZE = 5
 VAD_MODEL_FILENAME = "silero_vad_v6.onnx"
 VAD_MIN_SILENCE_MS = 500
+SONG_SILENCE_THRESHOLD_SECONDS = 2.0
 LOW_AVERAGE_LEVEL_DBFS = -45
 WORD_TIMING_METHOD = "whisper_cross_attention_dtw"
 SEGMENT_TIMING_METHOD = "provider_segment_and_word_envelope"

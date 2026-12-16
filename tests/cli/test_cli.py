@@ -14,8 +14,15 @@ def test_default_recognition_model_is_multilingual_medium():
 
 
 def test_song_profile_keeps_low_confidence_vocals_without_changing_speech_defaults():
-    song = recognition_settings(parse_arguments(["recording.wav", "--song"]))
+    song = recognition_settings(
+        parse_arguments(["recording.wav", "--song", "--hotwords", "Nakuru, Kisumu"])
+    )
     speech = recognition_settings(parse_arguments(["recording.wav"]))
+    assert song.hotwords == "Nakuru, Kisumu"
+    assert speech.hotwords is None
+    assert not song.song_silence_guard
+    with pytest.raises(SystemExit):
+        parse_arguments(["recording.wav", "--song-silence-guard"])
     assert song.song and not song.vad
     assert not speech.song and speech.vad
 

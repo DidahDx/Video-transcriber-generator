@@ -18,6 +18,13 @@ The manual launch command in that guide also accepts options such as `--port 876
 - On the main **Transcribe** page, open **Manage models** below the **Transcribe** button. Under **Downloaded models**, choose **Delete** next to the model and confirm to remove its cached revisions. Choose **Use** to select a downloaded model. If the model list is empty, check **Model cache subfolder** under **Settings → Language and model**. A blank field uses the default cache.
 - **Check this computer** reads free disk space, system memory where the operating system reports it, and CUDA availability if selected. The local server performs the check without an OS permission prompt or sending specs to a third party. Storage is checked again against Hub file sizes before a new download. Memory estimates are advisory because the runtime settings and recording affect actual usage.
 
+## Repeated lyrics and local spellings
+
+Choose **Song** to keep repeated words when overlapping audio windows agree on a lyric at the boundary. The app uses the timing observed in the audio.
+
+- In **Settings → Language and model → Recurring vocabulary**, enter a few names or regional spellings separated by commas. These hints apply throughout automatic recognition. Check the result against playback because hints can also introduce incorrect words.
+- In **Settings → Audio and timing**, try **Reduce invented lyrics during pauses** if words appear during instrumental breaks. This optional Song setting uses a two-second silence threshold and can miss quiet vocals. Leave it off when investigating missing lines.
+
 ## Detect vocal sections in songs
 
 1. Download the optional 166 MB HT-Demucs checkpoint and save it as `htdemucs_fp16weights.onnx` in `.cache/models/` inside the project folder. A copy in your selected model cache subfolder takes priority over the default. [Download the pinned vocal separator](https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true)
@@ -43,6 +50,8 @@ Core changes are available through both interfaces. Use the CLI for scripts and 
 | --- | --- |
 | **Recognition model** and **Manage models** | `--model`, `--model-revision`, and `python3 start.py models --help` |
 | **Song** | `--song` |
+| **Recurring vocabulary** | `--hotwords` |
+| **Reduce invented lyrics during pauses** | `--song --song-silence-guard` |
 | **Detect vocal sections** | `--song --detect-vocals` |
 | **Reduce rumble** | `--reduce-rumble` |
 | **Use existing captions** | `--youtube-captions` |

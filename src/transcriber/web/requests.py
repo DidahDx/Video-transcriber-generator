@@ -16,6 +16,7 @@ FLAG_SWITCHES = frozenset(
         "overwrite",
         "no_vad",
         "song",
+        "song_silence_guard",
         "detect_vocals",
         "reduce_rumble",
         "align",

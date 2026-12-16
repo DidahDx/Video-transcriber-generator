@@ -148,11 +148,21 @@ def test_web_song_preset_passes_shared_cli_flag(tmp_path):
     from transcriber.cli.parser import parse_arguments
     from transcriber.cli.pipeline import recognition_settings
 
-    payload = {"operation": "transcribe", "options": {"song": True, "reduce_rumble": True}}
+    payload = {
+        "operation": "transcribe",
+        "options": {
+            "song": True,
+            "reduce_rumble": True,
+            "hotwords": "Kisumu",
+            "song_silence_guard": True,
+        },
+    }
     job = JobRequest.from_payload(payload)
     args = parse_arguments([*option_arguments(job.options, tmp_path, False), "recording.wav"])
     settings = recognition_settings(args)
     assert settings.model == "medium"
+    assert settings.song_silence_guard
+    assert settings.hotwords == "Kisumu"
     assert settings.song and not settings.vad
     assert args.reduce_rumble
 

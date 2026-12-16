@@ -106,6 +106,19 @@ For low-frequency noise such as mic rumble or electrical hum, try `--reduce-rumb
 python3 start.py "recording.wav" --reduce-rumble
 ```
 
+### Repeated lyrics and local spellings
+
+Song mode checks both sides of a window boundary for a lyric that both windows would otherwise discard. It keeps one observed word when the text matches and the timings overlap by at least half the longer duration. Separate repetitions keep their timestamps.
+
+Use `--hotwords` to suggest short names or phrases throughout automatic recognition. Use `--initial-prompt` for opening context. Hints can bias the result, so check unfamiliar spellings against the audio.
+
+```bash
+python3 start.py "song.wav" --song --hotwords "Kisumu, Nakuru"
+python3 start.py "song.wav" --song --song-silence-guard
+```
+
+If the model invents lyrics during a break, try `--song-silence-guard`. This optional Whisper setting checks suspicious words near pauses with a two-second silence threshold. It may skip quiet singing. Leave it off when checking for missed lyrics. The JSON engine fields `hotwords_enabled` and `hallucination_silence_threshold_seconds` record the settings. Both options require automatic audio recognition.
+
 ### Detect vocal sections in a song
 
 Download the optional 166 MB HT-Demucs checkpoint and save it as `htdemucs_fp16weights.onnx` in `.cache/models/`. A copy in the folder passed to `--model-dir` takes priority over the default. This step is separate from downloading the Whisper model. The app checks the separator file's checksum and uses it locally. [Download the pinned vocal separator](https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx?download=true)

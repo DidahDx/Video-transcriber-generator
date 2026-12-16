@@ -34,7 +34,14 @@ def test_fresh_session_can_change_settings_and_submit_without_reloading(browser,
         page.locator("#settings > summary").click()
         page.locator("#setting-groups summary").filter(has_text="Audio and timing").click()
         page.get_by_role("checkbox", name="Detect vocal sections").check()
-        transcribe.click()
+        page.get_by_role("checkbox", name="Reduce invented lyrics during pauses").check()
+        page.locator("#setting-groups summary").filter(has_text="Language and model").click()
+        page.get_by_label("Recurring vocabulary").fill("Kisumu")
+        with page.expect_request("**/api/jobs") as submitted:
+            transcribe.click()
+        options = submitted.value.post_data_json["options"]
+        assert options["hotwords"] == "Kisumu"
+        assert options["song_silence_guard"] is True
 
         expect(page.get_by_text("The offline vocal separation model is missing.")).to_be_visible()
         setup = page.get_by_role("link", name="Set up the vocal separator")
