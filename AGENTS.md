@@ -16,8 +16,8 @@ These rules apply the ports and adapters pattern and behavior-focused testing to
 
 ### Local inference and user costs
 
-- Use Codex for development. The application must run transcription and any future lyric alignment locally with offline-capable models. Keep audio and supplied lyrics on the user's device during inference.
-- Prioritize local code for media retrieval, timing, and export, then offline AI models for recognition and alignment. Online models are the lowest research priority. Keep them out of the CLI unless the user explicitly changes this scope. Do not add per-transcription fees, required billing credentials, or automatic cloud fallbacks. A first-time download of freely available model weights is allowed. Once dependencies and weights are available, local-file transcription must work with network access disabled.
+- Use Codex for development. Default to offline-capable local recognition and alignment. Only explicit Gemini jobs may send selected audio after showing the estimated cost and obtaining fresh user approval for each upload. Never send supplied lyrics or allow an assistant to approve.
+- Prioritize local code for media retrieval, timing, and export, then offline AI models for recognition and alignment. Keep local use free of provider fees and credentials. Never add automatic cloud fallbacks or retries. Test provider requests with synthetic credentials and mocked transport. A first-time download of freely available model weights is allowed. Once dependencies and weights are available, local-file transcription must work with network access disabled.
 - Use local audio inference for YouTube by default. Retrieve existing platform captions only with `--youtube-captions`. Do not upload media for caption generation.
 - Treat earlier hosted-engine research as historical comparison. Evaluate local runtimes and model licenses for new features. Keep this rule when adding a song recognizer or aligner.
 
@@ -80,7 +80,7 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 ### Commands, secrets and errors
 
 - Prefer Python/library APIs over shell commands. If subprocesses are necessary, pass an argument list with `shell=False`, validate arguments and use `--` where supported. Never interpolate user input into a shell command.
-- Do not enable arbitrary remote model code (`trust_remote_code`) for inference. Keep secrets outside source control; use environment-based configuration if a hosted provider is later added.
+- Do not enable arbitrary remote model code (`trust_remote_code`) for inference. Keep secrets outside source control. Future hosted integrations must resolve scoped credentials in trusted code using a verified secure store. Never persist plaintext keys, expose them to browser or assistant state, or forward them through arguments, job options or child environments. Use synthetic credentials for [security checks](docs/QUALITY_CHECKS.md#provider-credential-checks).
 - Return useful error messages without full credential-bearing URLs or stack dumps. Treat transcript text as data and escape it for any future HTML interface.
 
 ### Dependencies

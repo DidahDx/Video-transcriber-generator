@@ -65,3 +65,20 @@ def test_platform_policy(info, code):
     with pytest.raises(TranscriptionError) as caught:
         validate_platform_info(info, InputLimits())
     assert caught.value.message.code == code
+
+
+def test_only_clean_user_supplied_links(monkeypatch, tmp_path, feedback):
+    from transcriber.ingestion.resolve import resolve_source
+
+    sent = []
+
+    def connect(url, allow_private):
+        sent.append(url)
+        return SimpleNamespace(close=lambda: None), FakeResponse(blocks=[b"data"])
+
+    monkeypatch.setattr("transcriber.ingestion.direct.open_pinned_connection", connect)
+    signed = "https://www.youtube.com/api/timedtext?lang=en&sig=a%2Fb"
+    download_direct(signed, tmp_path, InputLimits(), feedback)
+    url = "https://www.instagram.com/reel/abc/"
+    resolve_source(url + "?igsh=private#tag", tmp_path, InputLimits(), feedback, direct=True)
+    assert sent == [signed, url]

@@ -10,9 +10,48 @@ python3 start.py "recording.mp3"
 
 The launcher installs the locked dependencies and uses Python 3.12. It accepts the same inputs and options as `transcribe`. Run `python3 start.py --help` to list them without setting up the environment. The examples below use the activated shell from [manual setup](#manual-setup).
 
+## Run from an AI assistant
+
+The [Transcribe Media skill](docs/AGENT_SKILL.md) uses the same audio pipeline. Run `.venv/bin/python -I -m transcriber.agent --help` to inspect the agent command. It requires cached models, explicit authorization for online sources and verified exports. The regular CLI retains its existing defaults.
+
+## Manage provider keys
+
+This optional feature saves keys in your operating system's credential store. It never signs in to a provider, checks your balance or sends audio. Local transcription needs no key. Only Gemini currently supports transcription with a saved key. Run the following from the project folder after [setup](README.md#setup).
+
+```sh
+uv run --no-sync transcribe providers connect gemini
+uv run --no-sync transcribe providers status gemini
+```
+
+Enter the key only at the hidden prompt in your own terminal. It will not appear as you type. Use `gemini`, `groq`, `openai` or `elevenlabs`. The default profile is `default`. For separate profiles add the same option to each command, for example `--profile work`. Profile names are visible metadata. Use 1–32 lowercase letters, digits, underscores or hyphens, starting with a letter or digit.
+
+```sh
+uv run --no-sync transcribe providers status gemini --profile work --json
+uv run --no-sync transcribe providers replace gemini
+uv run --no-sync transcribe providers remove gemini
+```
+
+Connect refuses to overwrite a saved entry. Replace and remove require confirmation. Saving checks that the stored value matches what you entered. Status reports presence only. Removing a local key does **not** revoke it at the provider. Revoke obsolete keys in your provider account.
+
+If you see `PRIVATE_INPUT_REQUIRED`, use a private interactive terminal without redirects. For `VAULT_UNAVAILABLE`, unlock the native credential store, check the profile status and review [platform requirements](docs/SECURITY.md#api-key-protection). Never pass a key as a command argument or put it into a script, profile name, URL, browser field or chat.
+
+## Use Gemini Transcribe 1
+
+[Save a Gemini key](#manage-provider-keys) first. Choose the default profile or add `--profile work` for a named profile. Keep the key out of the command.
+
+```sh
+uv run --no-sync transcribe "recording.wav" --provider gemini --start-seconds 0 --end-seconds 60
+```
+
+1. The app prepares the recording locally. Select up to 10 minutes per request. Digital silence skips the upload.
+2. Review the source, profile, time range, WAV size and estimated cost. Type `SEND` to approve one upload or press Enter to cancel. With redirected input or stderr, or `--progress json`, open the private local review URL from the stderr approval event within five minutes.
+3. Check the exports marked `gemini-asr`. Word times use the original timeline. JSON schema 1.6 records the upload and cost estimate. For song settings, supplied lyrics, alignment and Whisper tuning, use local recognition.
+
+Google [estimates about US$0.0032 per minute](https://ai.google.dev/gemini-api/docs/models/gemini-transcribe-1), or US$0.032 for ten minutes. Free quota may apply. The estimate is not a spending limit or balance check. Actual usage may differ. Never submit sensitive material. [Google’s terms](https://ai.google.dev/gemini-api/terms) allow product improvement and human review for unpaid services in some regions. Stopping after sending cannot recall audio or reverse charges. Check usage before retrying. Each retry requires new approval.
+
 ## Generate a transcript
 
-Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.
+By default, speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.
 
 Local audio:
 
@@ -48,6 +87,31 @@ If captions are unavailable, the command exits with `YOUTUBE_CAPTIONS_UNAVAILABL
 
 For singing, use `--song` to keep audio outside detected speech and give Whisper the preceding text as context within each inference window. If that produces repeated or invented phrases, try `--no-vad` on its own to keep the audio without carrying the previous text. [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md)
 
+### Social video links
+
+Paste the full public post link in quotes. No platform flag is needed. For example, replace the placeholder with a Reel you have permission to transcribe.
+
+```sh
+python3 start.py "https://www.instagram.com/reel/REEL_ID/"
+```
+
+| Platform | Link to copy |
+| --- | --- |
+| Facebook | A Reel, Watch video, page video or video post |
+| Instagram | A Reel or single video post |
+| Reddit | A post with a Reddit-hosted video, preferably its comments page |
+| X / Twitter | A status with video on x.com or twitter.com |
+| LinkedIn | A public video post or activity URL |
+| Snapchat | A public Spotlight video |
+| Pinterest | A video Pin on pinterest.com or pinterest.co.uk |
+| Douyin | A public video URL containing `/video/` |
+| Weibo | A video post, mobile status or TV show page |
+| Bilibili | A video page with a BV or av ID. Keep `p` to select a part |
+
+These sources use the same timestamp and export options as local recordings. Select one completed video with audio. Profiles, albums, live streams and posts linking to unrelated sites are outside this workflow. [yt-dlp support](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) depends on public access. A login, region restriction or verification challenge can prevent retrieval. The app does not read browser cookies. If access fails, try an authorized local file.
+
+The app removes fragments and unrecognized query fields, including `utm_*`, `fbclid`, `igsh` and referral tags, before requesting a platform video. It keeps necessary selectors such as a Facebook Watch ID or Bilibili part. Supported short links include `fb.watch`, `redd.it`, `pin.it`, `v.douyin.com` and `b23.tv`. Redirects must lead to a supported page on the same service. Prefer the full URL to avoid sending a unique share code. Cleanup cannot hide your IP address or prevent server-side analytics. A pasted URL can remain in your shell history.
+
 ### TikTok and link cleanup
 
 ```bash
@@ -56,7 +120,7 @@ python3 start.py "https://www.tiktok.com/@USERNAME/video/VIDEO_ID"
 
 Paste a public video URL or a TikTok share link from `vm.tiktok.com`, `vt.tiktok.com` or `www.tiktok.com/t/`. Use the full video URL if a share link expires or redirects to the home page. Profiles, feeds and live streams are unsupported. Add `--song` for music.
 
-The CLI automatically removes query parameters and fragments from TikTok video links. YouTube and Twitch keep video selection and timing parameters. Short links require sending the share code to TikTok to resolve the video. Prefer a full video URL to skip that request. Direct media links retain their query parameters because downloads can depend on a signature.
+The CLI automatically removes query parameters and fragments from TikTok video links. YouTube and Twitch keep video selection and timing parameters. Short links require sending the share code to TikTok to resolve the video. Prefer a full video URL to skip that request. Direct media links on other hosts retain their query parameters because downloads can depend on a signature.
 
 Twitch completed recording:
 
@@ -277,7 +341,7 @@ python3 start.py verify-exports "transcripts/run.manifest" --formats txt,json,sr
 python3 start.py reexport "transcripts/run.json" --formats srt,vtt
 ```
 
-Verification prints JSON on success and returns a nonzero exit code for missing or changed files. Pass `--formats` when you require a particular complete set. Re-export supports transcript schemas 1.3 through 1.5 and records the original run ID in the new bundle. It does not load media or models. Refer to the [transcript JSON Schema](docs/schemas/transcript-1.5.schema.json) and [manifest JSON Schema](docs/schemas/export-manifest-1.0.schema.json). Use the verification command for checksum and filename checks across files.
+Verification prints JSON on success and returns a nonzero exit code for missing or changed files. Pass `--formats` when you require a particular complete set. Re-export supports transcript schemas 1.3 through 1.6 and records the original run ID in the new bundle. It does not load media or models. Refer to the [transcript JSON Schema](docs/schemas/transcript-1.6.schema.json) and [manifest JSON Schema](docs/schemas/export-manifest-1.0.schema.json). Use the verification command for checksum and filename checks across files.
 
 ## Common fixes
 
@@ -302,7 +366,7 @@ Verification prints JSON on success and returns a nonzero exit code for missing 
 
 For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Shorter inference windows can reduce memory pressure. The prepared audio and generated text still scale with recording length. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
 
-Completed YouTube, Twitch and TikTok recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
+All platform recordings depend on public access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
 
 ## Manual setup
 

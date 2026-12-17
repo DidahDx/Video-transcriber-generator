@@ -16,9 +16,16 @@ MODELS_COMMAND = "models"
 
 
 def main(argv: list[str] | None = None) -> int:
+    from transcriber.cli import providers
     from transcriber.cli.saved_results import SAVED_RESULT_COMMANDS, run_saved_result
 
-    argv = sys.argv[1:] if argv is None else argv
+    if argv is None:
+        from transcriber.credentials import discard_provider_keys
+
+        discard_provider_keys()
+        argv = sys.argv[1:]
+    if argv and argv[0] == providers.COMMAND:
+        return providers.run(argv[1:])
     if argv and argv[0] == MODELS_COMMAND:
         from transcriber.cli.model_commands import run_model_command
 
@@ -28,9 +35,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
     from transcriber.cli.presentation import show_error, show_result
     from transcriber.feedback.reporter import ProgressReporter
+    from transcriber.providers.gemini.constants import PROVIDER
 
     try:
-        with ProgressReporter("none" if args.quiet else args.progress) as reporter:
+        mode = "none" if args.quiet else args.progress
+        # Keep the one-time consent prompt clear of animated terminal redraws.
+        if args.provider == PROVIDER and mode == "auto":
+            mode = "plain"
+        with ProgressReporter(mode) as reporter:
             reporter.update("starting", "Starting transcription. Press Ctrl+C to cancel.")
             run_job = prepare_runtime()
             result = run_job(args, reporter)

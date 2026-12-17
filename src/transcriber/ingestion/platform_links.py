@@ -31,13 +31,13 @@ def clean_platform_link(url: str) -> str:
     return parsed._replace(query=query, fragment="").geturl()
 
 
-def share_destination(url: str) -> str:
+def share_destination(url: str, *, failure=TIKTOK_SHARE_FAILED) -> str:
     pool = response = None
     try:
         pool, response = open_pinned_connection(url, False)
         location = response.headers.get("Location")
         if response.status not in REDIRECT_STATUSES or not location:
-            raise TranscriptionError(TIKTOK_SHARE_FAILED)
+            raise TranscriptionError(failure)
         return urljoin(url, location)
     except (urllib3.exceptions.HTTPError, TimeoutError) as exc:
         raise TranscriptionError(NETWORK_FAILED) from exc

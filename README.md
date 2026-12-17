@@ -2,7 +2,9 @@
 
 Turn interviews, voice notes, meetings, and videos into timestamped transcripts and subtitles. Use the command line for scripts and repeatable runs, or open the local web app to play audio alongside its transcript.
 
-Speech recognition runs on your computer with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Local transcription requires no API key or per-minute fee. After setup and the first model download, you can transcribe local files offline.
+By default, speech recognition runs on your computer with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Local transcription requires no API key or per-minute fee. After setup and the first model download, you can transcribe local files offline.
+
+[Paste a public video link](CLI_GUIDE.md#social-video-links) from YouTube, Twitch, TikTok, Facebook, Instagram, Reddit, X (Twitter), LinkedIn, Snapchat, Pinterest, Douyin, Weibo and Bilibili. The app strips tracking tags before requesting the video. Use full post links when possible. Short links still reveal their share code to the service.
 
 ![Video Transcriber home screen with source options, export formats, and a timestamped transcript preview](docs/images/homepage.png)
 
@@ -16,6 +18,16 @@ uv sync --locked --no-dev --inexact --python 3.12
 ```
 
 For a guided launcher, platform requirements, and setup troubleshooting, see the [web setup guide](docs/WEB_SETUP.md). A first transcription with an uncached model downloads its weights separately.
+
+## Optional provider key storage
+
+[Manage provider keys](CLI_GUIDE.md#manage-provider-keys) with a hidden terminal prompt. Check a profile under **Settings → Provider keys** in the local website. Saving a key does not enable online transcription. For optional online recognition, [use Gemini Transcribe 1](CLI_GUIDE.md#use-gemini-transcribe-1) or choose **Recognition service → Online · Gemini Transcribe 1** in the website. Review the estimated cost and approve each upload. Paid projects can incur charges.
+
+## Use with an AI assistant
+
+Open this project in Codex and try `$transcribe-media` with a local recording. Choose your assistant model in your host and the speech model separately. The skill checks exported files before reporting success.
+
+See [skill setup, other supported discovery paths and privacy controls](docs/AGENT_SKILL.md).
 
 ## Transcribe audio from the CLI
 

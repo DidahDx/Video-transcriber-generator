@@ -1,0 +1,4 @@
+interface:
+  display_name: "Transcribe Media"
+  short_description: "Create and verify local transcripts and subtitles"
+  default_prompt: "Use $transcribe-media to transcribe my recording locally and verify the timestamped exports."

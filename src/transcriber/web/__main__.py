@@ -2,12 +2,16 @@ import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from transcriber.credentials import discard_provider_keys
 from transcriber.web.constants import DEFAULT_MEDIA_ROOT, DEFAULT_PORT
-from transcriber.web.registry import JobStore
-from transcriber.web.server import Server
 
 
 def main(argv=None):
+    if argv is None:
+        discard_provider_keys()
+    from transcriber.web.registry import JobStore
+    from transcriber.web.server import Server
+
     parser = argparse.ArgumentParser(
         description="Serve the transcription website on this computer."
     )

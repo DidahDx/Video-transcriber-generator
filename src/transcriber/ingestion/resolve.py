@@ -27,7 +27,7 @@ def resolve_source(
     parsed = parse_remote_url(value)
     platform = parsed.hostname.lower() in PLATFORM_HOSTS
     if direct or (not platform and Path(parsed.path).suffix.lower() in MEDIA_EXTENSIONS):
-        return download_direct(value, workdir, limits, progress)
+        return download_direct(value, workdir, limits, progress, clean_links=True)
     if not platform:
         raise TranscriptionError(SOURCE_UNSUPPORTED)
     return download_platform(value, workdir, limits, progress)

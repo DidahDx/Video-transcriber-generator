@@ -10,7 +10,7 @@ from transcriber.transcripts.models import Segment, Transcript, Word
 from transcriber.transcripts.provenance import METHOD_LABELS
 from transcriber.transcripts.validation import validate_transcript
 
-READABLE_TRANSCRIPT_SCHEMAS = ("1.3", "1.4", SCHEMA_VERSION)
+READABLE_TRANSCRIPT_SCHEMAS = ("1.3", "1.4", "1.5", SCHEMA_VERSION)
 
 
 def segment_from_dict(data: dict) -> Segment:

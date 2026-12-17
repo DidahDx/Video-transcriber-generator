@@ -45,6 +45,7 @@ def run(mode, preview, args, reporter):
     playback = preview.with_name(PLAYBACK_FILENAME)
     if mode == "transcribe":
         args = parse_arguments(args, parser=build_parser(parser_class=WorkerParser))
+        args.review_in_browser = True
         result = prepare_runtime()(
             args,
             reporter,

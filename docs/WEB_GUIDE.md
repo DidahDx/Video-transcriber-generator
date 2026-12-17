@@ -4,10 +4,24 @@ Use the [beginner setup guide](WEB_SETUP.md) to install and launch the site on m
 
 The manual launch command in that guide also accepts options such as `--port 8766`. Add options at the end of the command. If you already have Python and uv on your PATH, you can also launch with `python3 start_web.py` on macOS/Linux or `py start_web.py` on Windows.
 
+The [Transcribe Media skill](AGENT_SKILL.md) can reuse models downloaded through **Manage models**. Use the same project and cache folder. The assistant runs independently of the browser.
+
+## Check provider keys
+
+Open **Settings → Provider keys**, select a provider and enter the non-secret profile name, then choose **Check saved status**. The website displays a setup command for that profile. Run it in a private terminal from the project folder and type the key at the hidden prompt. Check again after setup. See [manage provider keys](../CLI_GUIDE.md#manage-provider-keys) for replacement and removal.
+
+Only the local saved status is checked. The browser has no key entry or reveal control. The check does not contact a provider, change the current transcript or enable online recognition.
+
+## Optional Gemini upload
+
+Choose **Recognition service → Online · Gemini Transcribe 1**, enter the saved profile name and select up to ten minutes. Click **Transcribe**, then **Review cost and approve upload**. In the new tab, verify the source, time range, WAV size, profile and estimated paid cost. Check the permission box and choose **Send audio once** or select **Cancel**. Return to the original tab for results. The link expires in five minutes.
+
+Free quota may apply. Charges can exceed the estimate. Avoid sensitive recordings and read the [cost and privacy guidance](../CLI_GUIDE.md#use-gemini-transcribe-1). To keep recognition on your computer choose **Local · Whisper**.
+
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.
-- **Link** accepts a YouTube, Twitch or TikTok recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
+- **Link** accepts a recording from YouTube, Twitch, TikTok, Facebook, Instagram, Reddit, X (Twitter), LinkedIn, Snapchat, Pinterest, Douyin, Weibo and Bilibili. You can also use a direct HTTP(S) media URL. See [supported post types](../CLI_GUIDE.md#social-video-links). YouTube offers local audio recognition and existing captions as distinct source methods.
 - **Local path** reads an existing file from `imports/` directly. To change that folder, use `python3 start_web.py --media-root "/path/to/media"`.
 - Choose **Song** for singing or music videos. It turns off speech filtering and gives Whisper the preceding text as context within each inference window. If you have a lyric sheet, **Align lyrics I already have** preserves its wording. Lines the audio cannot support with confident timing stay untimed.
 - Select one or more formats. Pick **SRT** alone if you only need video subtitles. The completion manifest accompanies every export set.
@@ -24,7 +38,7 @@ On small screens, the preview moves above the input form when a job starts. The 
 
 ## Clean shared links
 
-Choose **Link** and paste the video URL. **Clean link** appears when sharing parameters can be removed. Click it to see the cleaned address before submitting. **Transcribe** also cleans platform links automatically. YouTube and Twitch keep video selection and time parameters. Direct media URLs keep their signatures.
+Choose **Link** and paste the video URL. **Clean link** appears when sharing parameters can be removed. Click it to see the cleaned address before submitting. **Transcribe** also cleans platform links automatically. YouTube and Twitch keep video selection and time parameters. Facebook keeps its Watch ID and Bilibili keeps the selected part. Direct media URLs on other hosts keep their signatures. Prefer full public posts because resolving a short link can disclose its unique code to the platform. If the platform requires a login, use an authorized local copy.
 
 For TikTok, prefer the full video address containing `/@username/video/` and the video ID. Short links still send the share code to TikTok. If a short link leads to the home page, paste the full video address instead. Leave **Treat as a direct media download** unchecked for platform pages.
 

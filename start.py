@@ -33,8 +33,10 @@ def run_transcription(arguments: list[str]) -> int:
         )
         return STARTUP_FAILED
 
+    sys.path.insert(0, str(SOURCE_DIRECTORY))
+    from transcriber.credentials import child_environment
+
     if arguments[0] == "--web":
-        sys.path.insert(0, str(SOURCE_DIRECTORY))
         from transcriber.web.startup import start_website
 
         return start_website(uv, PROJECT_ROOT, PYTHON_VERSION, arguments[1:])
@@ -52,7 +54,7 @@ def run_transcription(arguments: list[str]) -> int:
         *arguments,
     ]
     try:
-        return subprocess.run(command, check=False).returncode
+        return subprocess.run(command, check=False, env=child_environment()).returncode
     except KeyboardInterrupt:
         return CANCELLED
     except OSError:

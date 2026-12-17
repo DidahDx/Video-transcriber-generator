@@ -30,6 +30,7 @@ from transcriber.ingestion.constants import (
 from transcriber.ingestion.locations import safe_url
 from transcriber.ingestion.models import Source
 from transcriber.ingestion.network import open_pinned_connection
+from transcriber.ingestion.platform_links import clean_platform_link
 from transcriber.ingestion.settings import InputLimits
 
 
@@ -82,7 +83,10 @@ def save_response(response, target: Path, limits: InputLimits, deadline: float, 
     )
 
 
-def download_direct(url: str, workdir: Path, limits: InputLimits, progress) -> Source:
+def download_direct(
+    url: str, workdir: Path, limits: InputLimits, progress, *, clean_links=False
+) -> Source:
+    """Clean user-submitted links only. Provider-issued caption URLs require signatures."""
     progress.update("downloading", "Downloading media…")
     target = workdir / DIRECT_DOWNLOAD_FILENAME
     current = url
@@ -90,6 +94,8 @@ def download_direct(url: str, workdir: Path, limits: InputLimits, progress) -> S
     for _ in range(MAX_REDIRECTS + 1):
         pool, response = None, None
         try:
+            if clean_links:
+                current = clean_platform_link(current)
             pool, response = open_pinned_connection(current, limits.allow_private_network)
             if response.status in REDIRECT_STATUSES:
                 location = response.headers.get("Location")

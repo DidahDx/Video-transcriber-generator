@@ -26,7 +26,7 @@
     <section id="start" class="surface" hidden>
       <div class="intro hero">
         <h1>Transcribe video <br><span>or audio</span></h1>
-        <p>Get a timestamped transcript from a file or a link. Speech is recognized on this computer.</p>
+        <p>Get a timestamped transcript from a file or a link. Recognition runs locally by default.</p>
         <div id="ribbon" class="ribbon" aria-hidden="true"></div>
       </div>
       <div class="workspace">
@@ -48,7 +48,7 @@
           <div id="link-source" class="source-box" hidden>
             <label for="url">Video or audio link</label>
             <input id="url" type="url" placeholder="https://…" spellcheck="false">
-            <p class="hint">Paste a YouTube, Twitch or TikTok video link, or a direct media URL. Sharing tags are removed automatically. Use a full TikTok video URL to avoid opening a share code.</p>
+            <p class="hint">Paste a public video link from YouTube, Twitch, TikTok, Facebook, Instagram, Reddit, X (Twitter), LinkedIn, Snapchat, Pinterest, Douyin, Weibo and Bilibili, or a direct media URL. Platform tracking tags are removed automatically. Full links avoid sending a short share code.</p>
             <button type="button" id="clean-link" class="text-action" hidden>Clean link</button>
             <fieldset id="youtube-method" hidden>
               <legend>YouTube source method</legend>
@@ -63,6 +63,19 @@
             <label for="local-path">Path inside the local media folder</label>
             <input id="local-path" type="text" placeholder="recording.wav" spellcheck="false">
             <p class="hint">Files can be read directly from <code id="media-root">imports/</code>.</p>
+          </div>
+          <div class="recognition-options">
+          <div class="field" id="recognition-choice">
+            <label for="provider">Recognition service</label>
+            <select id="provider" name="provider">
+              <option value="local">Local · Whisper</option>
+              <option value="gemini">Online · Gemini Transcribe 1</option>
+            </select>
+            <div class="field" id="gemini-options" hidden>
+              <label for="gemini-profile">Saved Gemini profile</label>
+              <input type="text" id="gemini-profile" autocomplete="off" aria-describedby="gemini-note">
+              <p class="hint" id="gemini-note"></p>
+            </div>
           </div>
           <fieldset id="audio-kind">
             <legend>Audio type</legend>
@@ -79,6 +92,7 @@
               <button type="button" class="text-action" id="known-lyrics">Align lyrics I already have</button>
             </div>
           </fieldset>
+          </div>
           <fieldset class="format-set" id="transcribe-formats">
             <legend>Export files</legend>
             <p class="hint">Choose one format or any combination.</p>
@@ -117,6 +131,24 @@
           <details class="settings" id="settings">
             <summary>Settings <span>Language, audio, exports and advanced settings</span></summary>
             <div id="setting-groups"></div>
+            <details id="provider-settings">
+              <summary>Provider keys <span>Check local storage</span></summary>
+              <p class="hint">This checks only whether a key is saved on this computer. It won’t contact the provider.</p>
+              <div class="fields">
+                <div class="field">
+                  <label for="key-provider">Provider</label>
+                  <select id="key-provider"></select>
+                </div>
+                <div class="field">
+                  <label for="key-profile">Profile name</label>
+                  <input id="key-profile" type="text" autocomplete="off" spellcheck="false" aria-describedby="key-help">
+                </div>
+              </div>
+              <p class="hint" id="key-help">Never paste a key here. Save or replace keys using the private terminal prompt.</p>
+              <button type="button" class="secondary" id="check-key">Check saved status</button>
+              <p role="status" class="hint" id="key-status"></p>
+              <code class="hint" id="key-command"></code>
+            </details>
             <button type="reset" class="secondary">Reset to defaults</button>
           </details>
           </fieldset>
@@ -171,7 +203,7 @@
       <div class="intro"><h1>Guide</h1><p>Choose the right source, settings and output for your recording.</p></div>
       <div class="guide-content panel">
         <h2>Start with a file or link</h2>
-        <p>Choose a local audio or video file, or paste a YouTube, Twitch, TikTok or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
+        <p>Choose a local audio or video file, or paste a public video post, Reel, Spotlight, video Pin or direct media link. The first local run can download model weights. Cached models can transcribe local files offline.</p>
         <p>For YouTube, audio recognition is the default. Use existing captions when you want the platform’s text and timing.</p>
         <h2>Choose what to download</h2>
         <dl><dt>TXT</dt><dd>Readable transcript with timestamps.</dd><dt>JSON</dt><dd>Structured timing, model information and speech outcome.</dd><dt>SRT</dt><dd>Subtitles for editors and media players.</dd><dt>WebVTT</dt><dd>Captions for web video.</dd><dt>Manifest</dt><dd>A checksummed record of the complete export set.</dd></dl>
@@ -201,6 +233,7 @@
         <p id="stage" role="status" class="stage">Preparing your job</p>
         <progress id="progress" aria-label="Current stage progress" hidden></progress>
         <p id="metrics" class="technical"></p>
+        <a class="download" id="review-upload" target="_blank" rel="noopener noreferrer" hidden>Review cost and approve upload (new tab)</a>
         <p id="model-download-summary" class="technical"></p>
         <div class="action-row"><button id="cancel" class="secondary" type="button">Stop</button><span id="elapsed" class="hint"></span></div>
         <details id="diagnostics"><summary>Progress details</summary><pre id="event-log"></pre></details>

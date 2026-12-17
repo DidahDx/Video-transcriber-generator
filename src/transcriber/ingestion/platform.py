@@ -29,6 +29,8 @@ from transcriber.ingestion.platform_policy import (
     validate_platform_info,
 )
 from transcriber.ingestion.settings import InputLimits
+from transcriber.ingestion.social_links import social_video_link
+from transcriber.ingestion.social_sites import SOCIAL_SITES
 
 
 def platform_options(
@@ -62,7 +64,10 @@ def download_platform(url: str, workdir: Path, limits: InputLimits, progress) ->
     options = platform_options(workdir, guard, logger)
     provider = PLATFORM_PROVIDERS[parse_remote_url(url).hostname]
     url = clean_platform_link(url)
-    if provider == "tiktok":
+    if provider in SOCIAL_SITES:
+        url = social_video_link(url, provider)
+        options["allowed_extractors"] = list(SOCIAL_SITES[provider].extractors)
+    elif provider == "tiktok":
         url = tiktok_video_link(url)
         options["allowed_extractors"] = [TIKTOK_EXTRACTOR]
     if provider == "youtube" and not options["js_runtimes"]:

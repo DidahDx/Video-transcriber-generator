@@ -53,6 +53,10 @@ const groups = [
 ];
 
 export function configure(config) {
+  document.getElementById("gemini-profile").defaultValue = config.default_profile;
+  document.getElementById("gemini-note").textContent =
+    "Google receives only the selected audio after you approve the estimated cost. " +
+    "Up to " + config.gemini.max_minutes + " minutes. Set up a key in Settings → Provider keys.";
   addFormats("transcribe-formats", true);
   addFormats("reexport-formats", true);
   addFormats("verify-formats", false);
@@ -206,7 +210,18 @@ export function syncSource(form, config) {
   for (const input of choices.querySelectorAll("input")) input.disabled = !isYouTube;
   const captions = isYouTube && form.elements.youtube_method.value === "captions";
   form.elements.direct_url.disabled = mode !== "link" || captions;
-  form.querySelector("#audio-kind").hidden = captions;
+  const hosted = !captions && form.elements.provider.value === "gemini";
+  form.querySelector("#recognition-choice").hidden = captions;
+  form.querySelector("#gemini-options").hidden = !hosted;
+  form.querySelector("#audio-kind").hidden = captions || hosted;
+  form.querySelector("#model-manager").hidden = hosted;
+  for (const name of [...config.gemini.local_options, "reference", "anchors"]) {
+    const control = form.elements[name];
+    if (control?.closest?.(".field")) {
+      control.disabled = hosted;
+      control.closest(".field").hidden = hosted;
+    }
+  }
   const song = form.elements.audio_kind.value === "song";
   form.querySelector("#song-help").hidden = !song;
   form.querySelector("#speech-hint").hidden = song;
@@ -215,17 +230,24 @@ export function syncSource(form, config) {
                       "mixed_language", "model_revision"]) form.elements[name].disabled = captions;
   form.elements.no_vad.disabled = captions || song;
   form.elements.no_vad.closest(".field").hidden = song;
-  const automatic = !captions && !form.elements.reference.files?.length;
+  const automatic = !captions && !hosted && !form.elements.reference.files?.length;
   if (form.elements.hotwords) form.elements.hotwords.disabled = !automatic;
   for (const name of ["detect_vocals", "song_silence_guard"]) {
     if (form.elements[name]) form.elements[name].disabled = !automatic || !song;
   }
   if (form.elements.reduce_rumble) form.elements.reduce_rumble.disabled = captions;
   form.elements.allow_private_network.disabled = !config.private_network || mode !== "link";
+  if (hosted) {
+    for (const name of ["align", "reference", "anchors", "model_revision", "no_vad", "mixed_language"]) {
+      form.elements[name].disabled = true;
+      form.elements[name].closest(".field").hidden = true;
+    }
+  }
   const language = form.elements.language.value.trim() || "Automatic language";
   const formats = selectedFormats(form).map(format => format === "vtt" ? "WebVTT" : format.toUpperCase());
   const name = form.elements.model.value.trim() || config.options.model;
   form.querySelector("#selection").textContent = captions ? "YouTube captions" :
+    hosted ? "Gemini Transcribe 1 · " + language :
     !automatic ? "Align supplied text" : [name, song ? "Song" : "Speech", language].join(" · ");
   form.querySelector("#change-model").hidden = !automatic;
   form.querySelector('button[type="submit"]').disabled = formats.length === 0;

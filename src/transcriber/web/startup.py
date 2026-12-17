@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from transcriber.credentials import child_environment
+
 SETUP_FAILED = 1
 CANCELLED = 130
 SETUP_ONLY = "--setup-only"
@@ -38,6 +40,7 @@ def prepare_environment(uv: str, project: Path, version: str) -> bool:
     offline = subprocess.run(
         [*sync, "--offline", "--no-python-downloads"],
         check=False,
+        env=child_environment(),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,
@@ -53,7 +56,7 @@ def prepare_environment(uv: str, project: Path, version: str) -> bool:
         if offline.stderr:
             print(offline.stderr.rstrip(), file=sys.stderr)
         return False
-    return subprocess.run(sync, check=False).returncode == 0
+    return subprocess.run(sync, check=False, env=child_environment()).returncode == 0
 
 
 def start_website(uv: str, project: Path, version: str, arguments: list[str]) -> int:
@@ -86,6 +89,7 @@ def start_website(uv: str, project: Path, version: str, arguments: list[str]) ->
                 *arguments,
             ],
             cwd=project,
+            env=child_environment(),
             check=False,
         ).returncode
     except KeyboardInterrupt:

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from transcriber.cli.validation import model_revision, positive_number
 from transcriber.ingestion.constants import MIB
+from transcriber.providers import vault
 from transcriber.transcription.model_download import model_download_size
 from transcriber.transcription.model_inventory import assess_model, cached_models
 from transcriber.web.constants import FILE_ROLES, MAX_REQUEST_BYTES
@@ -24,6 +25,12 @@ if TYPE_CHECKING:
 def api(handler: Handler, method: str, parts: list[str], query: dict):
     if method == "GET" and parts == ["config"]:
         handler.reply(client_config(handler.server.token, handler.server.store))
+        return
+    if method == "POST" and parts == ["providers", "status"]:
+        payload = json.loads(handler.rfile.read(handler.size(MAX_REQUEST_BYTES)))
+        if not isinstance(payload, dict) or set(payload) != {"provider", "profile"} or query:
+            raise RequestInvalid("Choose a provider and a profile name only.")
+        handler.reply(vault.status(payload["provider"], payload["profile"]))
         return
     if parts and parts[0] == "models":
         model_action(handler, method, parts[1:], query)

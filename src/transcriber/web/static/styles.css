@@ -153,6 +153,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--primary); }
 details { border-top: 1px solid var(--divider); }
 summary { font-weight: 650; padding: 12px 0; min-height: 44px; }
 summary span { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: .9rem; }
+#key-command { overflow-wrap: anywhere; user-select: all; }
 .settings .secondary { margin-top: 8px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px 14px; padding: 4px 0 12px; }
 .field { display: grid; align-content: start; gap: 4px; min-width: 0; }
@@ -276,6 +277,11 @@ pre { background: var(--well); overflow: auto; font-size: .82rem; white-space: p
   .workspace:has(.active-preview) .form-controls > .action-row { position: static; }
 }
 
+.recognition-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.recognition-options:has(#recognition-choice[hidden]) { display: none; }
+#recognition-choice { flex: 1 1 13rem; }
+#audio-kind { flex: 1 1 13rem; }
+#provider { min-width: 0; width: 100%; }
 .form-controls > .action-row {
   position: sticky; bottom: 0; z-index: 1; padding-block: 8px;
   background: var(--paper); border-top: 1px solid var(--divider);
