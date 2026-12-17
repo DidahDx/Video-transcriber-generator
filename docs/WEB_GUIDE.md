@@ -4,6 +4,8 @@ Use the [beginner setup guide](WEB_SETUP.md) to install and launch the site on m
 
 The manual launch command in that guide also accepts options such as `--port 8766`. Add options at the end of the command. If you already have Python and uv on your PATH, you can also launch with `python3 start_web.py` on macOS/Linux or `py start_web.py` on Windows.
 
+The [Transcribe Media skill](AGENT_SKILL.md) can reuse models downloaded through **Manage models**. Use the same project and cache folder. The assistant runs independently of the browser.
+
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.

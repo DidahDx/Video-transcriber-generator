@@ -10,6 +10,10 @@ python3 start.py "recording.mp3"
 
 The launcher installs the locked dependencies and uses Python 3.12. It accepts the same inputs and options as `transcribe`. Run `python3 start.py --help` to list them without setting up the environment. The examples below use the activated shell from [manual setup](#manual-setup).
 
+## Run from an AI assistant
+
+The [Transcribe Media skill](docs/AGENT_SKILL.md) uses the same audio pipeline. Run `.venv/bin/python -I -m transcriber.agent --help` to inspect the agent command. It requires cached models, explicit authorization for online sources and verified exports. The regular CLI retains its existing defaults.
+
 ## Generate a transcript
 
 Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.

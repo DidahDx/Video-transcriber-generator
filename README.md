@@ -17,6 +17,12 @@ uv sync --locked --no-dev --inexact --python 3.12
 
 For a guided launcher, platform requirements, and setup troubleshooting, see the [web setup guide](docs/WEB_SETUP.md). A first transcription with an uncached model downloads its weights separately.
 
+## Use with an AI assistant
+
+Open this project in Codex and try `$transcribe-media` with a local recording. Choose your assistant model in your host and the speech model separately. The skill checks exported files before reporting success.
+
+See [skill setup, other supported discovery paths and privacy controls](docs/AGENT_SKILL.md).
+
 ## Transcribe audio from the CLI
 
 Replace the example filenames with your own. Quote paths with spaces.
