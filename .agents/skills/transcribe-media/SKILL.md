@@ -5,7 +5,7 @@ description: Creates verified timestamped transcripts, song lyrics, SRT or WebVT
 
 # Transcribe media
 
-Requires local command execution and this project's installed Python environment. Use the user's current assistant. The recognition model is a separate local faster-whisper model. Never forward media to a hosted speech service.
+Requires local command execution and this project's installed Python environment. Use the user's current assistant. The recognition model is a separate local faster-whisper model. Never forward media to a hosted speech service. Never ask for, inspect or pass provider keys. If a credential is shared, avoid repeating it and recommend revocation.
 
 ## Choose the task
 

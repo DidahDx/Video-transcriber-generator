@@ -19,6 +19,23 @@ The [Tests workflow](../.github/workflows/tests.yml) runs these checks on pushes
 
 For browser startup measurements and reproduction commands, see the [web Lighthouse review](WEB_LIGHTHOUSE.md).
 
+## Provider credential checks
+
+Run the synthetic tests with the existing development environment. No real key is required.
+
+```sh
+uv run --locked --no-sync python -m pytest -q tests/security
+```
+
+For local Git scanning use the official [Gitleaks release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) for your platform. Verify the download against its release checksum. Run the first command before committing and the second to audit all locally available history, including merge changes.
+
+```sh
+gitleaks git --pre-commit --staged --redact=100 --ignore-gitleaks-allow .
+gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts="--all --diff-merges=first-parent" .
+```
+
+The [Tests workflow](../.github/workflows/tests.yml) runs the history scan in a separate read-only job on pushes, pull requests and manual runs. It verifies the Linux scanner archive against a pinned SHA-256. Check **Actions → Tests → Scan Git history for secrets**. Findings or a scanner failure fail that job. No scan report is uploaded. Run the staged check separately for uncommitted changes. Neither Git scan covers untracked or ignored files. See [API key protection](SECURITY.md#api-key-protection) for limitations and incident response.
+
 ## Score speech and timing
 
 The CI speech smoke pins the Whisper revision, checks a known phrase and verifies the JSON file against its completion manifest. Run the same check with a cached model and the checksummed public sample from the workflow.

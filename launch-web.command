@@ -1,6 +1,10 @@
 #!/bin/sh
 # Guided web setup for macOS and Linux.
 set -eu
+# Filter credentials before running setup tools. See transcriber.credentials.
+unset ANTHROPIC_API_KEY AZURE_OPENAI_API_KEY ELEVEN_API_KEY
+unset ELEVENLABS_API_KEY GEMINI_API_KEY GOOGLE_API_KEY
+unset GROQ_API_KEY OPENAI_API_KEY OPENAI_ADMIN_KEY
 cd "$(dirname "$0")"
 
 PYTHON_VERSION=3.12

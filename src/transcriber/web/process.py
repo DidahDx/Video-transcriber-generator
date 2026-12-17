@@ -5,6 +5,7 @@ import subprocess
 from contextlib import suppress
 from pathlib import Path
 
+from transcriber.credentials import child_environment
 from transcriber.web.constants import RESULT_FILENAME
 
 
@@ -28,6 +29,7 @@ def capture_result(job, command: list[str], base: Path) -> tuple[int, dict | Non
         with subprocess.Popen(
             command,
             cwd=base,
+            env=child_environment(),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             encoding="utf-8",

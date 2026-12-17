@@ -80,7 +80,7 @@ Treat URLs, media bytes, container metadata and model output as untrusted. This 
 ### Commands, secrets and errors
 
 - Prefer Python/library APIs over shell commands. If subprocesses are necessary, pass an argument list with `shell=False`, validate arguments and use `--` where supported. Never interpolate user input into a shell command.
-- Do not enable arbitrary remote model code (`trust_remote_code`) for inference. Keep secrets outside source control; use environment-based configuration if a hosted provider is later added.
+- Do not enable arbitrary remote model code (`trust_remote_code`) for inference. Keep secrets outside source control. Future hosted integrations must resolve scoped credentials in trusted code using a verified secure store. Never persist plaintext keys, expose them to browser or assistant state, or forward them through arguments, job options or child environments. Use synthetic credentials for [security checks](docs/QUALITY_CHECKS.md#provider-credential-checks).
 - Return useful error messages without full credential-bearing URLs or stack dumps. Treat transcript text as data and escape it for any future HTML interface.
 
 ### Dependencies
