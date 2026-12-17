@@ -26,12 +26,14 @@ def build_parser(parser_class=argparse.ArgumentParser) -> argparse.ArgumentParse
             "Local by default. First use downloads weights. "
             "Use -- before paths starting with '-'. Saved results: verify-exports MANIFEST "
             "or reexport TRANSCRIPT. Manage local models with models --help. "
-            "Local key storage: providers --help."
+            "Local key storage: providers --help. Supported platforms: YouTube, Twitch, TikTok, "
+            "Facebook, Instagram, Reddit, X/Twitter, LinkedIn, Snapchat, Pinterest, Douyin, "
+            "Weibo and Bilibili."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "source", help="Local path, file:// URL, YouTube, Twitch or TikTok link or direct media URL"
+        "source", help="Local path, file:// URL, public social video post or direct media URL"
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     add_provider_options(parser)

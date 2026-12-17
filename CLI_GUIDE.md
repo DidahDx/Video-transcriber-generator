@@ -87,6 +87,31 @@ If captions are unavailable, the command exits with `YOUTUBE_CAPTIONS_UNAVAILABL
 
 For singing, use `--song` to keep audio outside detected speech and give Whisper the preceding text as context within each inference window. If that produces repeated or invented phrases, try `--no-vad` on its own to keep the audio without carrying the previous text. [YouTube selection and research](docs/YOUTUBE_TRANSCRIPTS.md)
 
+### Social video links
+
+Paste the full public post link in quotes. No platform flag is needed. For example, replace the placeholder with a Reel you have permission to transcribe.
+
+```sh
+python3 start.py "https://www.instagram.com/reel/REEL_ID/"
+```
+
+| Platform | Link to copy |
+| --- | --- |
+| Facebook | A Reel, Watch video, page video or video post |
+| Instagram | A Reel or single video post |
+| Reddit | A post with a Reddit-hosted video, preferably its comments page |
+| X / Twitter | A status with video on x.com or twitter.com |
+| LinkedIn | A public video post or activity URL |
+| Snapchat | A public Spotlight video |
+| Pinterest | A video Pin on pinterest.com or pinterest.co.uk |
+| Douyin | A public video URL containing `/video/` |
+| Weibo | A video post, mobile status or TV show page |
+| Bilibili | A video page with a BV or av ID. Keep `p` to select a part |
+
+These sources use the same timestamp and export options as local recordings. Select one completed video with audio. Profiles, albums, live streams and posts linking to unrelated sites are outside this workflow. [yt-dlp support](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) depends on public access. A login, region restriction or verification challenge can prevent retrieval. The app does not read browser cookies. If access fails, try an authorized local file.
+
+The app removes fragments and unrecognized query fields, including `utm_*`, `fbclid`, `igsh` and referral tags, before requesting a platform video. It keeps necessary selectors such as a Facebook Watch ID or Bilibili part. Supported short links include `fb.watch`, `redd.it`, `pin.it`, `v.douyin.com` and `b23.tv`. Redirects must lead to a supported page on the same service. Prefer the full URL to avoid sending a unique share code. Cleanup cannot hide your IP address or prevent server-side analytics. A pasted URL can remain in your shell history.
+
 ### TikTok and link cleanup
 
 ```bash
@@ -95,7 +120,7 @@ python3 start.py "https://www.tiktok.com/@USERNAME/video/VIDEO_ID"
 
 Paste a public video URL or a TikTok share link from `vm.tiktok.com`, `vt.tiktok.com` or `www.tiktok.com/t/`. Use the full video URL if a share link expires or redirects to the home page. Profiles, feeds and live streams are unsupported. Add `--song` for music.
 
-The CLI automatically removes query parameters and fragments from TikTok video links. YouTube and Twitch keep video selection and timing parameters. Short links require sending the share code to TikTok to resolve the video. Prefer a full video URL to skip that request. Direct media links retain their query parameters because downloads can depend on a signature.
+The CLI automatically removes query parameters and fragments from TikTok video links. YouTube and Twitch keep video selection and timing parameters. Short links require sending the share code to TikTok to resolve the video. Prefer a full video URL to skip that request. Direct media links on other hosts retain their query parameters because downloads can depend on a signature.
 
 Twitch completed recording:
 
@@ -341,7 +366,7 @@ Verification prints JSON on success and returns a nonzero exit code for missing 
 
 For extensionless direct media URLs, add `--direct-url`. Defaults limit inputs to 2 GiB and four hours; adjust with `--max-download-mb` and `--max-duration` (seconds). Shorter inference windows can reduce memory pressure. The prepared audio and generated text still scale with recording length. Use `--download-timeout` to set the direct-download deadline; platform extraction has per-request timeouts and bounded retries.
 
-Completed YouTube, Twitch and TikTok recordings depend on platform access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
+All platform recordings depend on public access. Playlists and active livestreams are not supported. Local inference can run offline after weights are cached.
 
 ## Manual setup
 

@@ -4,6 +4,8 @@ Turn interviews, voice notes, meetings, and videos into timestamped transcripts 
 
 By default, speech recognition runs on your computer with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Local transcription requires no API key or per-minute fee. After setup and the first model download, you can transcribe local files offline.
 
+[Paste a public video link](CLI_GUIDE.md#social-video-links) from YouTube, Twitch, TikTok, Facebook, Instagram, Reddit, X (Twitter), LinkedIn, Snapchat, Pinterest, Douyin, Weibo and Bilibili. The app strips tracking tags before requesting the video. Use full post links when possible. Short links still reveal their share code to the service.
+
 ![Video Transcriber home screen with source options, export formats, and a timestamped transcript preview](docs/images/homepage.png)
 
 ## Setup

@@ -21,7 +21,7 @@ Free quota may apply. Charges can exceed the estimate. Avoid sensitive recording
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.
-- **Link** accepts a YouTube, Twitch or TikTok recording or a direct HTTP(S) media URL. YouTube offers local audio recognition and existing captions as distinct source methods.
+- **Link** accepts a recording from YouTube, Twitch, TikTok, Facebook, Instagram, Reddit, X (Twitter), LinkedIn, Snapchat, Pinterest, Douyin, Weibo and Bilibili. You can also use a direct HTTP(S) media URL. See [supported post types](../CLI_GUIDE.md#social-video-links). YouTube offers local audio recognition and existing captions as distinct source methods.
 - **Local path** reads an existing file from `imports/` directly. To change that folder, use `python3 start_web.py --media-root "/path/to/media"`.
 - Choose **Song** for singing or music videos. It turns off speech filtering and gives Whisper the preceding text as context within each inference window. If you have a lyric sheet, **Align lyrics I already have** preserves its wording. Lines the audio cannot support with confident timing stay untimed.
 - Select one or more formats. Pick **SRT** alone if you only need video subtitles. The completion manifest accompanies every export set.
@@ -38,7 +38,7 @@ On small screens, the preview moves above the input form when a job starts. The 
 
 ## Clean shared links
 
-Choose **Link** and paste the video URL. **Clean link** appears when sharing parameters can be removed. Click it to see the cleaned address before submitting. **Transcribe** also cleans platform links automatically. YouTube and Twitch keep video selection and time parameters. Direct media URLs keep their signatures.
+Choose **Link** and paste the video URL. **Clean link** appears when sharing parameters can be removed. Click it to see the cleaned address before submitting. **Transcribe** also cleans platform links automatically. YouTube and Twitch keep video selection and time parameters. Facebook keeps its Watch ID and Bilibili keeps the selected part. Direct media URLs on other hosts keep their signatures. Prefer full public posts because resolving a short link can disclose its unique code to the platform. If the platform requires a login, use an authorized local copy.
 
 For TikTok, prefer the full video address containing `/@username/video/` and the video ID. Short links still send the share code to TikTok. If a short link leads to the home page, paste the full video address instead. Leave **Treat as a direct media download** unchecked for platform pages.
 

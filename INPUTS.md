@@ -2,19 +2,19 @@
 
 CLI update: local audio/video paths, file URLs and online media ingestion are implemented. YouTube transcribes audio locally by default. Use `--youtube-captions` to retrieve an existing track. Outputs identify their generation method. Upload UI/API items below remain planning. See [CLI_GUIDE.md](CLI_GUIDE.md) and [YouTube behavior](docs/YOUTUBE_TRANSCRIPTS.md).
 
-Status: specified for implementation; no upload service or user interface exists yet.
+For current setup and available controls see the [web guide](docs/WEB_GUIDE.md).
 
 ## Three primary submission options
 
 | Option | User supplies | Processing |
 | --- | --- | --- |
-| Paste link | Completed YouTube or TikTok video, Twitch VOD or clip URL | Retrieve accessible audio and source metadata |
+| Paste link | [Supported social video](CLI_GUIDE.md#social-video-links), Twitch VOD, clip or direct media URL | Retrieve accessible audio and source metadata |
 | Upload video | Proposed formats: MP4, MOV, MKV, WebM | Inspect tracks, select audio, extract it and retain video for synchronized review |
 | Upload audio | Proposed formats: MP3, WAV, M4A, FLAC, OGG, Opus | Inspect/decode audio and provide waveform/audio review |
 
 Format support is conditional on the deployed FFmpeg decoder build and the actual codec inside each container. Validate media by probing it, not by trusting a filename or browser MIME type. Reject unsupported/corrupt files and videos without audio with actionable errors.
 
-All inputs use the same audio analysis, recognition, alignment and export pipeline. Uploads are usable without a YouTube, Twitch or TikTok account. Offer file selection and drag/drop. Display transfer progress separately from transcription progress.
+All inputs use the same audio analysis, recognition, alignment and export pipeline. Uploads are usable without a social platform account. Offer file selection and drag/drop. Display transfer progress separately from transcription progress.
 
 ## Shared settings
 

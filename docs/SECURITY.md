@@ -5,7 +5,7 @@ This is a single-user local CLI. It is not ready to accept untrusted remote jobs
 Implemented controls:
 
 - Input size limits apply to local files and streamed downloads; decoding enforces timeline/duration limits.
-- Platform host matching is exact. HTTP(S) URL credentials are rejected; exported URLs omit query/fragment tokens.
+- Platform host matching is exact. The [social site registry](../src/transcriber/ingestion/social_sites.py) restricts public post paths and extractor names. [Share resolution](../src/transcriber/ingestion/social_links.py) checks each redirect against the same service and strips query tags before requesting another share URL. Share codes and IP addresses remain visible to the service. HTTP(S) URL credentials are rejected; exported URLs omit query/fragment tokens.
 - Direct HTTP downloads resolve destinations, reject non-public/special addresses by default and connect to a selected validated IP. HTTPS preserves hostname verification/SNI and certificate validation. Each redirect is checked and pinned again. Direct downloads do not silently use environment proxies or `.netrc` credentials.
 - `--allow-private-network` is an explicit opt-in for a trusted local media server. It does not affect platform extractor requests.
 - Direct downloads have connect/read timeouts, a between-block deadline and limited redirects. A blocking read can last until its read timeout; DNS resolution has the operating system's resolver behavior.

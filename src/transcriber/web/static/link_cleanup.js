@@ -19,16 +19,14 @@ function cleanedLink(input, config) {
 export function setupLinkCleanup(form, config) {
   const input = form.querySelector("#url");
   const button = form.querySelector("#clean-link");
-  const direct = form.elements.direct_url;
   function update() {
-    button.hidden = direct.checked || cleanedLink(input, config) === input.value.trim();
+    button.hidden = cleanedLink(input, config) === input.value.trim();
   }
   function clean() {
-    if (!direct.checked) input.value = cleanedLink(input, config);
+    input.value = cleanedLink(input, config);
     update();
   }
   input.addEventListener("input", update);
-  direct.addEventListener("change", update);
   form.addEventListener("reset", () => queueMicrotask(update));
   button.addEventListener("click", () => {
     clean();

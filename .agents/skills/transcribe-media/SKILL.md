@@ -1,6 +1,6 @@
 ---
 name: transcribe-media
-description: Creates verified timestamped transcripts, song lyrics, SRT or WebVTT subtitles from local media and authorized YouTube, Twitch, TikTok or direct media links. Also verifies and re-exports Video Transcript Generator bundles. Use for speech-to-text and subtitle export requests, not general summaries of existing text.
+description: Creates verified timestamped transcripts, song lyrics, SRT or WebVTT subtitles from local media and authorized YouTube, Twitch, TikTok, Facebook, Instagram, Reddit, X/Twitter, LinkedIn, Snapchat, Pinterest, Douyin, Weibo, Bilibili or direct media links. Also verifies and re-exports Video Transcript Generator bundles. Use for speech-to-text and subtitle export requests, not general summaries of existing text.
 ---
 
 # Transcribe media
@@ -38,7 +38,7 @@ PY -I -m transcriber.agent --formats json,srt --output-dir "/work/transcripts" -
 ```
 
 - Use `--song` for singing, `--language sw` for known Swahili or `--mixed-language` for requested multilingual redetection. For clip ranges use `--start-seconds` and `--end-seconds`. Times stay on the original clock.
-- Only add `--online-source` for an authorized public link when network access is permitted. Never use it for offline requests. Online sources download media. Use `--youtube-captions` only for an explicit request for existing captions.
+- Only add `--online-source` for an authorized public link when network access is permitted. Never use it for offline requests. Prefer the full public video post. The runner strips platform tracking fields before downloading. Short links can still disclose a share code. Never retrieve browser cookies or bypass access restrictions. Use `--youtube-captions` only for an explicit request for existing captions.
 - For detailed feedback add `--progress json`. Monitor stderr separately. On cancellation interrupt the job and wait for it to stop. Never retry automatically or bypass a permission, private network or overwrite restriction.
 
 ## Report

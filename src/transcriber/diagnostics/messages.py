@@ -43,7 +43,7 @@ FILE_NOT_FOUND = ErrorMessage(
 SOURCE_UNSUPPORTED = ErrorMessage(
     "SOURCE_UNSUPPORTED",
     "This source is not supported.",
-    "Use a local file, file:// URL, YouTube, Twitch or TikTok link or direct media URL.",
+    "Use a full public video post link, a direct media URL or a local recording.",
     EXIT_USAGE,
 )
 URL_INVALID = ErrorMessage(
@@ -72,7 +72,7 @@ NETWORK_FAILED = ErrorMessage(
 URL_NOT_MEDIA = ErrorMessage(
     "URL_NOT_MEDIA",
     "The URL returned a web page instead of media.",
-    "Use a YouTube, Twitch or TikTok watch link or a direct audio/video file URL.",
+    "Use a full public video post link or a direct audio/video file URL.",
 )
 ACCESS_DENIED = ErrorMessage(
     "ACCESS_DENIED",

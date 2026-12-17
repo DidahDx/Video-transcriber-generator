@@ -1,4 +1,5 @@
 from transcriber import __version__
+from transcriber.ingestion.social_sites import SOCIAL_SITES
 
 MIB = 1024 * 1024
 HASH_BLOCK_BYTES = MIB
@@ -24,12 +25,18 @@ TIKTOK_VIDEO_HOST = "www.tiktok.com"
 TIKTOK_SHORT_HOSTS = frozenset({"vm.tiktok.com", "vt.tiktok.com"})
 TIKTOK_HOSTS = TIKTOK_SHORT_HOSTS | {"tiktok.com", TIKTOK_VIDEO_HOST, "m.tiktok.com"}
 PLATFORM_PROVIDERS = {
+    **{
+        host: provider
+        for provider, site in SOCIAL_SITES.items()
+        for host in site.hosts + site.short_hosts
+    },
     **dict.fromkeys(YOUTUBE_HOSTS, "youtube"),
     **dict.fromkeys(TWITCH_HOSTS, "twitch"),
     **dict.fromkeys(TIKTOK_HOSTS, "tiktok"),
 }
 PLATFORM_HOSTS = frozenset(PLATFORM_PROVIDERS)
 PLATFORM_QUERY_KEYS = {
+    **{name: site.selectors for name, site in SOCIAL_SITES.items()},
     "youtube": ("v", "list", "index", "t", "start", "end"),
     "twitch": ("t", "video", "clip"),
     "tiktok": (),
