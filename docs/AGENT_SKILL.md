@@ -1,6 +1,8 @@
 # Use Transcribe Media with an AI assistant
 
-Choose the assistant and chat model in your preferred host. Choose the recognition model separately, for example Whisper medium or small. The skill uses the same local transcription code and export checks as the CLI. It needs local command access. No web server, MCP server or speech API key is required.
+Choose the assistant and chat model in your preferred host. Choose the recognition model separately, for example Whisper medium or small. The skill uses the same local transcription code and export checks as the CLI. It needs local command access. Local recognition needs no web server, MCP server or speech API key.
+
+For [Gemini transcription](../CLI_GUIDE.md#use-gemini-transcribe-1), save a key yourself and explicitly request Gemini, the profile and a clip up to ten minutes. Open the temporary review link yourself on the same computer and approve any charges within five minutes. Use the CLI or website if your assistant cannot relay a private link while the job runs.
 
 ## Set up once
 
@@ -46,7 +48,7 @@ The runner prints one JSON receipt to stdout after checking all requested files 
 
 ## Privacy and model choice
 
-The skill uses the assistant you already selected. For a local chat model, [OpenCode with Ollama](https://docs.ollama.com/integrations/opencode) is one possible setup. Pick a model with reliable tool calling. The recognition model must be compatible with faster-whisper.
+The skill uses the assistant you already selected. For a local chat model, [OpenCode with Ollama](https://docs.ollama.com/integrations/opencode) is one possible setup. Pick a model with reliable tool calling. The local recognition model must be compatible with faster-whisper.
 
 Hosted assistants can receive prompts, filenames, tool output and any text they inspect, and may charge for usage. For sensitive recordings use a trusted local host and model, restrict file access, disable remote integrations, cache weights first and block network access. The runner's online-source check and Hub offline setting do not sandbox the assistant or other commands.
 

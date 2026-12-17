@@ -5,6 +5,7 @@ import {renderTranscript} from "./transcript_preview.js";
 const elements = id => document.getElementById(id);
 const labels = {txt: "TXT", json: "JSON", srt: "SRT", vtt: "WebVTT", manifest: "Manifest"};
 const methods = {
+  "gemini-asr": "Gemini Transcribe 1",
   "audio-asr": "Local audio transcription", "text-aligned": "Supplied text alignment",
   "youtube-captions": "YouTube captions", "youtube-auto-captions": "YouTube automatic captions",
 };

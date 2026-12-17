@@ -16,7 +16,7 @@ The [Transcribe Media skill](docs/AGENT_SKILL.md) uses the same audio pipeline. 
 
 ## Manage provider keys
 
-This optional feature saves keys in your operating system's credential store. It never signs in to a provider, checks your balance or sends audio. You do not need a key for transcription. Run the following from the project folder after [setup](README.md#setup).
+This optional feature saves keys in your operating system's credential store. It never signs in to a provider, checks your balance or sends audio. Local transcription needs no key. Only Gemini currently supports transcription with a saved key. Run the following from the project folder after [setup](README.md#setup).
 
 ```sh
 uv run --no-sync transcribe providers connect gemini
@@ -35,9 +35,23 @@ Connect refuses to overwrite a saved entry. Replace and remove require confirmat
 
 If you see `PRIVATE_INPUT_REQUIRED`, use a private interactive terminal without redirects. For `VAULT_UNAVAILABLE`, unlock the native credential store, check the profile status and review [platform requirements](docs/SECURITY.md#api-key-protection). Never pass a key as a command argument or put it into a script, profile name, URL, browser field or chat.
 
+## Use Gemini Transcribe 1
+
+[Save a Gemini key](#manage-provider-keys) first. Choose the default profile or add `--profile work` for a named profile. Keep the key out of the command.
+
+```sh
+uv run --no-sync transcribe "recording.wav" --provider gemini --start-seconds 0 --end-seconds 60
+```
+
+1. The app prepares the recording locally. Select up to 10 minutes per request. Digital silence skips the upload.
+2. Review the source, profile, time range, WAV size and estimated cost. Type `SEND` to approve one upload or press Enter to cancel. With redirected input or stderr, or `--progress json`, open the private local review URL from the stderr approval event within five minutes.
+3. Check the exports marked `gemini-asr`. Word times use the original timeline. JSON schema 1.6 records the upload and cost estimate. For song settings, supplied lyrics, alignment and Whisper tuning, use local recognition.
+
+Google [estimates about US$0.0032 per minute](https://ai.google.dev/gemini-api/docs/models/gemini-transcribe-1), or US$0.032 for ten minutes. Free quota may apply. The estimate is not a spending limit or balance check. Actual usage may differ. Never submit sensitive material. [Google’s terms](https://ai.google.dev/gemini-api/terms) allow product improvement and human review for unpaid services in some regions. Stopping after sending cannot recall audio or reverse charges. Check usage before retrying. Each retry requires new approval.
+
 ## Generate a transcript
 
-Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.
+By default, speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.
 
 Local audio:
 
@@ -302,7 +316,7 @@ python3 start.py verify-exports "transcripts/run.manifest" --formats txt,json,sr
 python3 start.py reexport "transcripts/run.json" --formats srt,vtt
 ```
 
-Verification prints JSON on success and returns a nonzero exit code for missing or changed files. Pass `--formats` when you require a particular complete set. Re-export supports transcript schemas 1.3 through 1.5 and records the original run ID in the new bundle. It does not load media or models. Refer to the [transcript JSON Schema](docs/schemas/transcript-1.5.schema.json) and [manifest JSON Schema](docs/schemas/export-manifest-1.0.schema.json). Use the verification command for checksum and filename checks across files.
+Verification prints JSON on success and returns a nonzero exit code for missing or changed files. Pass `--formats` when you require a particular complete set. Re-export supports transcript schemas 1.3 through 1.6 and records the original run ID in the new bundle. It does not load media or models. Refer to the [transcript JSON Schema](docs/schemas/transcript-1.6.schema.json) and [manifest JSON Schema](docs/schemas/export-manifest-1.0.schema.json). Use the verification command for checksum and filename checks across files.
 
 ## Common fixes
 

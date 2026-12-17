@@ -12,6 +12,12 @@ Open **Settings → Provider keys**, select a provider and enter the non-secret 
 
 Only the local saved status is checked. The browser has no key entry or reveal control. The check does not contact a provider, change the current transcript or enable online recognition.
 
+## Optional Gemini upload
+
+Choose **Recognition service → Online · Gemini Transcribe 1**, enter the saved profile name and select up to ten minutes. Click **Transcribe**, then **Review cost and approve upload**. In the new tab, verify the source, time range, WAV size, profile and estimated paid cost. Check the permission box and choose **Send audio once** or select **Cancel**. Return to the original tab for results. The link expires in five minutes.
+
+Free quota may apply. Charges can exceed the estimate. Avoid sensitive recordings and read the [cost and privacy guidance](../CLI_GUIDE.md#use-gemini-transcribe-1). To keep recognition on your computer choose **Local · Whisper**.
+
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.

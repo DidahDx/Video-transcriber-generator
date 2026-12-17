@@ -72,6 +72,14 @@ def save(provider, profile, key, *, replace=False):
         raise TranscriptionError(UNAVAILABLE)
 
 
+def request_key(provider, profile):
+    """For the authenticated transport only. Never include this in status or job data."""
+    value = _call("read", _service(provider, profile))
+    if not isinstance(value, bytes) or not value or not all(33 <= c <= 126 for c in value):
+        raise TranscriptionError(UNAVAILABLE)
+    return value
+
+
 def remove(provider, profile):
     service = _service(provider, profile)
     if not _call("exists", service):

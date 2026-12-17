@@ -12,6 +12,7 @@ from transcriber.cli.arguments import (
     add_recognition_arguments,
 )
 from transcriber.exporting.constants import FORMATS
+from transcriber.providers.gemini.options import add_provider_options, validate_provider
 from transcriber.transcription.constants import (
     DEFAULT_WINDOW_SECONDS,
     MIN_WINDOW_SECONDS,
@@ -22,7 +23,7 @@ def build_parser(parser_class=argparse.ArgumentParser) -> argparse.ArgumentParse
     parser = parser_class(
         description="Transcribe audio/video or an online URL with original-timeline timestamps.",
         epilog=(
-            "Models run locally. First use downloads weights. "
+            "Local by default. First use downloads weights. "
             "Use -- before paths starting with '-'. Saved results: verify-exports MANIFEST "
             "or reexport TRANSCRIPT. Manage local models with models --help. "
             "Local key storage: providers --help."
@@ -33,6 +34,7 @@ def build_parser(parser_class=argparse.ArgumentParser) -> argparse.ArgumentParse
         "source", help="Local path, file:// URL, YouTube, Twitch or TikTok link or direct media URL"
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    add_provider_options(parser)
     add_output_arguments(parser)
     add_recognition_arguments(parser)
     add_input_arguments(parser)
@@ -43,6 +45,7 @@ def build_parser(parser_class=argparse.ArgumentParser) -> argparse.ArgumentParse
 def parse_arguments(argv: list[str] | None = None, *, parser=None):
     parser = parser or build_parser()
     args = parser.parse_args(argv)
+    validate_provider(parser, args)
     if args.model_revision is not None:
         if args.youtube_captions or args.align_text:
             parser.error("--model-revision applies only when Whisper is used")

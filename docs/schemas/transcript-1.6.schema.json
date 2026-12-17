@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Timestamped transcript 1.6",
+  "type": "object",
+  "required": [
+    "schema_version", "complete", "timestamp_unit", "timestamp_origin", "source",
+    "audio", "engine", "language", "generation", "segments", "speech_outcome", "text"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.6"},
+    "complete": {"const": true},
+    "timestamp_unit": {"const": "seconds"},
+    "timestamp_origin": {"const": "media_playback_start"},
+    "source": {"type": "object"},
+    "audio": {"type": "object"},
+    "engine": {"type": "object"},
+    "language": {"type": "string"},
+    "generation": {
+      "type": "object",
+      "required": ["method"],
+      "properties": {
+        "method": {"enum": ["audio-asr", "gemini-asr", "text-aligned", "youtube-captions", "youtube-auto-captions"]}
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {"$ref": "#/$defs/timedText"},
+          {
+            "required": ["words"],
+            "properties": {"words": {"type": "array", "items": {"$ref": "#/$defs/timedText"}}}
+          }
+        ]
+      }
+    },
+    "speech_outcome": {"$ref": "#/$defs/speechOutcome"},
+    "text": {"type": "string"}
+  },
+  "$defs": {
+    "timedText": {
+      "type": "object",
+      "required": ["text", "start", "end"],
+      "properties": {
+        "text": {"type": "string"},
+        "start": {"type": "number", "minimum": 0},
+        "end": {"type": "number", "minimum": 0}
+      }
+    },
+    "speechOutcome": {
+      "type": "object",
+      "required": ["status", "reason", "segment_count"],
+      "properties": {
+        "status": {"enum": ["recognized", "no_speech", "not_applicable"]},
+        "reason": {
+          "enum": [null, "digital_silence", "vad_removed_all", "no_recognized_segments", "supplied_text", "caption_retrieval"]
+        },
+        "segment_count": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

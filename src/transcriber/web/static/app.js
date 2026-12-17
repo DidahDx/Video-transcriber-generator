@@ -57,6 +57,7 @@ function jobView(title, operation, source = "", media = null) {
   el("job-source").textContent = source;
   el("elapsed").textContent = "";
   el("event-log").textContent = "";
+  el("review-upload").hidden = true;
   el("model-download-summary").textContent = "";
   el("diagnostics").hidden = true;
   updateProgress(title);
@@ -79,6 +80,16 @@ function renderProgress(job) {
   el("job-source").textContent = job.source;
   el("elapsed").textContent = Math.floor(job.elapsed_seconds) + " s elapsed";
   el("cancel").disabled = job.state === "cancelling" || state.stopRequested;
+  const review = el("review-upload");
+  review.hidden = true;
+  if (job.approval_url && !el("cancel").disabled &&
+      /^http:\/\/127\.0\.0\.1:\d+\/review\/[a-f0-9]{48}$/.test(job.approval_url)) {
+    review.href = job.approval_url;
+    review.hidden = false;
+    el("job-title").textContent = "Review upload";
+    updateProgress("Check the cost and permissions before sending audio to Google.");
+    return;
+  }
   if (el("cancel").disabled) {
     updateProgress("Stopping the local worker…");
     return;
@@ -88,7 +99,7 @@ function renderProgress(job) {
   }
   const last = job.events.at(-1);
   if (state.mode === "none" || !last) {
-    updateProgress("Working on this computer…");
+    updateProgress("Processing your request…");
     return;
   }
   updateProgress(last.message, last.completed, last.total, describeEvent(last));
@@ -233,12 +244,19 @@ function collect(form) {
     payload.source = el("local-path").value.trim();
     if (!payload.source) throw {field: el("local-path"), message: "Enter a path within the approved local media folder."};
   }
-  if (!options.youtube_captions && form.elements.audio_kind.value === "song") {
+  if (!options.youtube_captions && el("provider").value === "gemini") {
+    options.provider = "gemini";
+    options.profile = el("gemini-profile").value.trim();
+    if (!new RegExp("^(?:" + state.config.profile_pattern + ")$").test(options.profile)) {
+      throw {field: el("gemini-profile"), message: "Enter a valid Gemini profile name."};
+    }
+  }
+  if (!options.youtube_captions && !options.provider && form.elements.audio_kind.value === "song") {
     Object.assign(options, songSettings(state.config));
   }
   for (const name of ["reference", "anchors"]) {
     const field = form.elements[name];
-    if (!field.disabled && field.files[0]) inputs.push([name, field.files[0]]);
+    if (!options.provider && !field.disabled && field.files[0]) inputs.push([name, field.files[0]]);
   }
   if (inputs.some(([role]) => role === "anchors") && !inputs.some(([role]) => role === "reference")) {
     throw {field: form.elements.reference, message: "Choose a lyric or transcript file before adding alignment anchors."};

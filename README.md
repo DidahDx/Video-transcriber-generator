@@ -2,7 +2,7 @@
 
 Turn interviews, voice notes, meetings, and videos into timestamped transcripts and subtitles. Use the command line for scripts and repeatable runs, or open the local web app to play audio alongside its transcript.
 
-Speech recognition runs on your computer with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Local transcription requires no API key or per-minute fee. After setup and the first model download, you can transcribe local files offline.
+By default, speech recognition runs on your computer with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Local transcription requires no API key or per-minute fee. After setup and the first model download, you can transcribe local files offline.
 
 ![Video Transcriber home screen with source options, export formats, and a timestamped transcript preview](docs/images/homepage.png)
 
@@ -19,7 +19,7 @@ For a guided launcher, platform requirements, and setup troubleshooting, see the
 
 ## Optional provider key storage
 
-[Manage provider keys](CLI_GUIDE.md#manage-provider-keys) with a hidden terminal prompt. Check a profile under **Settings → Provider keys** in the local website. Saving a key does not enable online transcription. You can skip this entirely for local use.
+[Manage provider keys](CLI_GUIDE.md#manage-provider-keys) with a hidden terminal prompt. Check a profile under **Settings → Provider keys** in the local website. Saving a key does not enable online transcription. For optional online recognition, [use Gemini Transcribe 1](CLI_GUIDE.md#use-gemini-transcribe-1) or choose **Recognition service → Online · Gemini Transcribe 1** in the website. Review the estimated cost and approve each upload. Paid projects can incur charges.
 
 ## Use with an AI assistant
 

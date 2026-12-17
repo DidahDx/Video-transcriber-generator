@@ -16,6 +16,7 @@ from transcriber.exporting.writer import export_transcript
 from transcriber.ingestion.constants import DEFAULT_WORK_PREFIX, MIB
 from transcriber.ingestion.resolve import resolve_source
 from transcriber.ingestion.settings import InputLimits
+from transcriber.providers.gemini.constants import PROVIDER
 from transcriber.transcription.service import transcribe_audio
 from transcriber.transcription.settings import RecognitionSettings
 from transcriber.transcripts.models import Transcript
@@ -97,6 +98,18 @@ def transcribe_source_audio(args, workdir: Path, limits: InputLimits, progress) 
     if reference:
         return align_reference(
             prepared, metadata, audio, settings, reference, progress, anchors=anchors
+        )
+    if args.provider == PROVIDER:
+        from transcriber.providers.gemini.service import transcribe
+
+        return transcribe(
+            prepared,
+            metadata,
+            audio,
+            settings,
+            progress,
+            args.profile,
+            browser=args.progress == "json" or getattr(args, "review_in_browser", False),
         )
     transcript = transcribe_audio(
         prepared, metadata, audio, settings, progress, vocal_plan=vocal_plan

@@ -21,9 +21,12 @@ from transcriber.ingestion.locations import local_path
 def request():
     parser = build_parser()
     parser.prog = "python -I -m transcriber.agent"
-    parser.description = "Transcribe with cached models. Overwrites and private networks disabled."
+    parser.description = "Transcribe locally by default. Overwrites and private networks disabled."
     parser.allow_abbrev = False
-    parser.epilog = "Cached models only. Online media requires --online-source."
+    parser.epilog = (
+        "Local models must be cached. Gemini requires upload approval. "
+        "Online media requires --online-source."
+    )
     parser.add_argument("--online-source", action="store_true", help="Allow a public media URL")
     parser.set_defaults(progress="none", error_format="json")
     args = parse_arguments(parser=parser)
@@ -35,6 +38,7 @@ def request():
         parser.error("Invalid source address.")
     if not args.online_source and (args.youtube_captions or remote):
         parser.error("Online media requires authorization and --online-source.")
+    args.review_in_browser = True
     return args
 
 

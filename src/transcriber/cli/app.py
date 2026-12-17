@@ -35,9 +35,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
     from transcriber.cli.presentation import show_error, show_result
     from transcriber.feedback.reporter import ProgressReporter
+    from transcriber.providers.gemini.constants import PROVIDER
 
     try:
-        with ProgressReporter("none" if args.quiet else args.progress) as reporter:
+        mode = "none" if args.quiet else args.progress
+        # Keep the one-time consent prompt clear of animated terminal redraws.
+        if args.provider == PROVIDER and mode == "auto":
+            mode = "plain"
+        with ProgressReporter(mode) as reporter:
             reporter.update("starting", "Starting transcription. Press Ctrl+C to cancel.")
             run_job = prepare_runtime()
             result = run_job(args, reporter)

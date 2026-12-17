@@ -277,6 +277,11 @@ pre { background: var(--well); overflow: auto; font-size: .82rem; white-space: p
   .workspace:has(.active-preview) .form-controls > .action-row { position: static; }
 }
 
+.recognition-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.recognition-options:has(#recognition-choice[hidden]) { display: none; }
+#recognition-choice { flex: 1 1 13rem; }
+#audio-kind { flex: 1 1 13rem; }
+#provider { min-width: 0; width: 100%; }
 .form-controls > .action-row {
   position: sticky; bottom: 0; z-index: 1; padding-block: 8px;
   background: var(--paper); border-top: 1px solid var(--divider);

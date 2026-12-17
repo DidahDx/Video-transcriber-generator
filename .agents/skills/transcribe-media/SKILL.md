@@ -5,7 +5,7 @@ description: Creates verified timestamped transcripts, song lyrics, SRT or WebVT
 
 # Transcribe media
 
-Requires local command execution and this project's installed Python environment. Use the user's current assistant. The recognition model is a separate local faster-whisper model. Never forward media to a hosted speech service. Never ask for, inspect or pass provider keys. If a credential is shared, avoid repeating it and recommend revocation.
+Requires local command execution and this project's installed Python environment. Use the user's current assistant. Default to local faster-whisper. Use Gemini only when the user explicitly requests online Gemini transcription. Never ask for, inspect or pass provider keys. If a credential is shared, avoid repeating it and recommend revocation.
 
 ## Choose the task
 
@@ -16,6 +16,12 @@ Requires local command execution and this project's installed Python environment
 ## Provider status
 
 Only on an explicit request to check a saved profile, run `PY -I -m transcriber.agent providers status gemini --profile default --json` with the selected provider and non-secret profile. Supported providers are gemini, groq, openai and elevenlabs. Report only local presence. This does not establish authentication, credit or permission to upload. For changes direct the user to the CLI guide's private terminal instructions. Never run credential mutations or access OS vault entries directly. Skip this check for ordinary transcription.
+
+## Gemini approval
+
+Only for an explicit Gemini request, skip local model preparation and add `--provider gemini` and optionally `--profile work` to the job. Use a selection of up to ten minutes. Skip local model, song, alignment and mixed-language options. Online source permission remains separate.
+
+Keep the runner alive. On a stderr JSON event of type `approval`, privately relay the temporary http://127.0.0.1 review link to the user on the same computer. Mention possible charges and the five-minute expiry. Never open, submit, automate or save this link. Only the user may approve. If private handoff is unavailable, stop and direct them to the CLI or website. Never retry automatically.
 
 ## Prepare
 

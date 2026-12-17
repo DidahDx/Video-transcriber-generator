@@ -39,6 +39,7 @@ class Job:
     warnings: deque = field(default_factory=lambda: deque(maxlen=MAX_WARNINGS))
     lock: threading.RLock = field(default_factory=threading.RLock)
     process: subprocess.Popen | None = None
+    approval_url: str | None = None
     thread: threading.Thread | None = None
 
     @property
@@ -62,6 +63,7 @@ class Job:
             return {
                 "id": self.id,
                 "state": self.state,
+                "approval_url": self.approval_url if self.state == "running" else None,
                 "source": label,
                 "operation": self.request.operation,
                 "progress_mode": (
@@ -154,7 +156,11 @@ class Job:
             return
         with self.lock:
             match event.get("type"):
+                case "approval":
+                    self.approval_url = event.get("url")
                 case "progress":
+                    if event.get("stage") != "approval":
+                        self.approval_url = None
                     self.events.append(event)
                 case "warning":
                     self.warnings.append(event["message"])
@@ -180,5 +186,6 @@ class Job:
                     "action": "Check the source or settings and start a new job.",
                 }
             self.process = None
+            self.approval_url = None
             self.stopped = time.monotonic()
             self.discard_uploads()

@@ -6,6 +6,7 @@ from transcriber.transcripts.outcome import speech_outcome
 from transcriber.transcripts.provenance import (
     METHOD_ALIGNED_TEXT,
     METHOD_AUDIO,
+    METHOD_GEMINI,
     METHOD_YOUTUBE,
     METHOD_YOUTUBE_AUTO,
 )
@@ -27,7 +28,7 @@ def transcript_to_dict(transcript: Transcript) -> dict:
             if lines is not None
             else " ".join(s.text.strip() for s in transcript.segments)
         ),
-        speech_intervals=intervals if method == METHOD_AUDIO else None,
+        speech_intervals=intervals if method in (METHOD_AUDIO, METHOD_GEMINI) else None,
         caption_intervals=intervals if method in {METHOD_YOUTUBE, METHOD_YOUTUBE_AUTO} else None,
     )
     if method == METHOD_ALIGNED_TEXT:

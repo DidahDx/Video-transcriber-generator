@@ -1,11 +1,11 @@
 from transcriber.transcripts.models import Transcript
-from transcriber.transcripts.provenance import METHOD_ALIGNED_TEXT, METHOD_AUDIO
+from transcriber.transcripts.provenance import METHOD_ALIGNED_TEXT, METHOD_AUDIO, METHOD_GEMINI
 
 
 def speech_outcome(transcript: Transcript) -> dict:
     method = transcript.generation["method"]
     segment_count = len(transcript.segments)
-    if method != METHOD_AUDIO:
+    if method not in (METHOD_AUDIO, METHOD_GEMINI):
         reason = "supplied_text" if method == METHOD_ALIGNED_TEXT else "caption_retrieval"
         return {"status": "not_applicable", "reason": reason, "segment_count": segment_count}
     if segment_count:
