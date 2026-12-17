@@ -24,7 +24,8 @@ def build_parser(parser_class=argparse.ArgumentParser) -> argparse.ArgumentParse
         epilog=(
             "Models run locally. First use downloads weights. "
             "Use -- before paths starting with '-'. Saved results: verify-exports MANIFEST "
-            "or reexport TRANSCRIPT. Manage local models with models --help."
+            "or reexport TRANSCRIPT. Manage local models with models --help. "
+            "Local key storage: providers --help."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )

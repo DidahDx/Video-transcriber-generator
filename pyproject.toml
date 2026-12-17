@@ -14,7 +14,10 @@ dependencies = [
   "faster-whisper>=1.2.1",
   "huggingface-hub>=2.7.0",
   "numpy>=2.5.5",
+  "pyobjc-framework-security>=13.1 ; sys_platform == 'darwin'",
+  "pywin32>=312 ; sys_platform == 'win32'",
   "rich>=15",
+  "secretstorage>=3.5.0 ; sys_platform == 'linux'",
   "urllib3>=2.8",
   "yt-dlp[default]>=2026.12.6",
 ]

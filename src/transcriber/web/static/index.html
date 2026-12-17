@@ -117,6 +117,24 @@
           <details class="settings" id="settings">
             <summary>Settings <span>Language, audio, exports and advanced settings</span></summary>
             <div id="setting-groups"></div>
+            <details id="provider-settings">
+              <summary>Provider keys <span>Check local storage</span></summary>
+              <p class="hint">Transcription stays local. This checks only whether a key is saved on this computer. It won’t contact the provider.</p>
+              <div class="fields">
+                <div class="field">
+                  <label for="key-provider">Provider</label>
+                  <select id="key-provider"></select>
+                </div>
+                <div class="field">
+                  <label for="key-profile">Profile name</label>
+                  <input id="key-profile" type="text" autocomplete="off" spellcheck="false" aria-describedby="key-help">
+                </div>
+              </div>
+              <p class="hint" id="key-help">Never paste a key here. Save or replace keys using the private terminal prompt.</p>
+              <button type="button" class="secondary" id="check-key">Check saved status</button>
+              <p role="status" class="hint" id="key-status"></p>
+              <code class="hint" id="key-command"></code>
+            </details>
             <button type="reset" class="secondary">Reset to defaults</button>
           </details>
           </fieldset>

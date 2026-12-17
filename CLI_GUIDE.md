@@ -14,6 +14,27 @@ The launcher installs the locked dependencies and uses Python 3.12. It accepts t
 
 The [Transcribe Media skill](docs/AGENT_SKILL.md) uses the same audio pipeline. Run `.venv/bin/python -I -m transcriber.agent --help` to inspect the agent command. It requires cached models, explicit authorization for online sources and verified exports. The regular CLI retains its existing defaults.
 
+## Manage provider keys
+
+This optional feature saves keys in your operating system's credential store. It never signs in to a provider, checks your balance or sends audio. You do not need a key for transcription. Run the following from the project folder after [setup](README.md#setup).
+
+```sh
+uv run --no-sync transcribe providers connect gemini
+uv run --no-sync transcribe providers status gemini
+```
+
+Enter the key only at the hidden prompt in your own terminal. It will not appear as you type. Use `gemini`, `groq`, `openai` or `elevenlabs`. The default profile is `default`. For separate profiles add the same option to each command, for example `--profile work`. Profile names are visible metadata. Use 1–32 lowercase letters, digits, underscores or hyphens, starting with a letter or digit.
+
+```sh
+uv run --no-sync transcribe providers status gemini --profile work --json
+uv run --no-sync transcribe providers replace gemini
+uv run --no-sync transcribe providers remove gemini
+```
+
+Connect refuses to overwrite a saved entry. Replace and remove require confirmation. Saving checks that the stored value matches what you entered. Status reports presence only. Removing a local key does **not** revoke it at the provider. Revoke obsolete keys in your provider account.
+
+If you see `PRIVATE_INPUT_REQUIRED`, use a private interactive terminal without redirects. For `VAULT_UNAVAILABLE`, unlock the native credential store, check the profile status and review [platform requirements](docs/SECURITY.md#api-key-protection). Never pass a key as a command argument or put it into a script, profile name, URL, browser field or chat.
+
 ## Generate a transcript
 
 Speech recognition runs on your device with no subscription, per-minute charge, or API key. The first model download and online sources need internet access. The app checks the cache first, so later runs on local files with the same cached model work without a connection. Set `HF_HUB_OFFLINE=1` to explicitly prevent Hugging Face downloads.

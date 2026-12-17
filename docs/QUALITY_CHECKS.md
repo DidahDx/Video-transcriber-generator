@@ -21,7 +21,7 @@ For browser startup measurements and reproduction commands, see the [web Lightho
 
 ## Provider credential checks
 
-Run the synthetic tests with the existing development environment. No real key is required.
+Run the synthetic tests with the existing development environment. No real key is required. These cover process isolation, hidden input, status-only access, storage failures and simulated Windows and Linux API behavior. Run `tests/web/test_provider_status.py` with the browser tests to exercise the local status panel. For a native check use a unique disposable profile and random test values with [connect, status, replace and remove](../CLI_GUIDE.md#manage-provider-keys), then confirm absence. Never run a destructive check on an existing profile.
 
 ```sh
 uv run --locked --no-sync python -m pytest -q tests/security

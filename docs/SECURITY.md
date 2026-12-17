@@ -29,11 +29,19 @@ For a dependency check, export runtime requirements from `uv.lock` and scan with
 
 ## API key protection
 
-Local transcription needs no hosted speech API key. The project does not accept, store or encrypt provider keys. Never paste one into a source URL, CLI argument, website field, transcript or assistant prompt.
+Local transcription needs no hosted speech API key. Optional [provider storage](../CLI_GUIDE.md#manage-provider-keys) accepts secret input only at a hidden interactive prompt. If echo suppression fails, input stops. The application performs no provider authentication, billing or audio uploads. Never paste a key into a URL, CLI argument, website field, transcript or assistant prompt.
+
+The [vault](../src/transcriber/providers/vault.py) uses named OS entries scoped by provider and profile. The project writes no plaintext or encrypted credential files of its own. Storage protection depends on the operating system and user account.
+
+- macOS uses [Keychain](https://developer.apple.com/documentation/security/secitemupdate(_:_:)) generic passwords with in-place updates.
+- Windows uses [Credential Manager](https://learn.microsoft.com/en-us/windows/win32/api/wincred/ns-wincred-credentialw) generic credentials persisted for the current user on this computer.
+- Linux requires an existing unlocked [Secret Service](https://specifications.freedesktop.org/secret-service/latest/) default collection. Confirm that your desktop service encrypts its store before saving real keys. The API cannot certify encryption at rest. Locked or ambiguous entries are refused. Unsupported systems have no file fallback.
+
+The browser and agent can request status only. The backend may briefly handle a credential in memory to check status on Windows. Profile names are visible to the OS and must not contain sensitive information. Any program running with sufficient access under the same user may be able to read credentials. These checks do not isolate an untrusted assistant with an unrestricted shell.
 
 - The Python launchers filter known provider variables from setup and worker environments. The CLI, web and agent executables discard them at startup. The guided shell launchers also clear the standard uppercase names before setup. See [the list](../src/transcriber/credentials.py). Offline settings remain available.
 - This reduces accidental forwarding. It cannot remove secrets from the parent shell, erase all copies in memory, protect an already compromised account or detect every possible credential name. Embedded library callers must manage their own process environment.
 - [Security checks](QUALITY_CHECKS.md#provider-credential-checks) exercise synthetic values and scan Git history. Keep [GitHub push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection) enabled where available. A CI scan detects issues after the push. A clean result does not certify that no secrets exist.
-- Any future provider integration must use a verified secure credential store, keep keys out of browser and agent state, and refuse plaintext fallback. A secret store accessible to the same user may also be accessible to other processes running as that user. See [OWASP secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) and [keyring limitations](https://keyring.readthedocs.io/en/latest/#security-considerations).
+- Any future provider integration must use a verified secure credential store, keep keys out of browser and agent state, and refuse plaintext fallback. A secret store accessible to the same user may also be accessible to other processes running as that user. See [OWASP secrets management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html).
 
 If a credential may have leaked, revoke or rotate it with the provider promptly. Check access logs, usage and charges. Remove exposed copies from files and logs and follow [GitHub's remediation guidance](https://docs.github.com/en/code-security/secret-scanning/working-with-secret-scanning-and-push-protection/remediating-a-leaked-secret). Deleting a file or disconnecting a client does not revoke the key.

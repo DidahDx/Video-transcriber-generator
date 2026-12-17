@@ -17,6 +17,10 @@ Choose the assistant and chat model in your preferred host. Choose the recogniti
 
 For another project, copy the complete folder to its matching discovery location. Keep one active copy per host and update copied files alongside the Python package. The skill folder alone contains instructions, not the recognition engine. A remote chat without access to your local files and Python environment cannot run this workflow.
 
+## Check local provider status
+
+The skill may check a named profile on request using `.venv/bin/python -I -m transcriber.agent providers status gemini --profile default --json` (Windows uses `.venv\Scripts\python.exe`). It reports only provider and saved status. The agent entry point rejects connect, replace and remove. Use the [private CLI prompt](../CLI_GUIDE.md#manage-provider-keys) yourself for those actions. Saving credentials does not enable online recognition.
+
 ## Example requests
 
 > Use $transcribe-media to transcribe imports/interview.wav with medium. Save JSON and SRT. Keep the transcript out of chat.

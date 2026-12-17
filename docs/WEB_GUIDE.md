@@ -6,6 +6,12 @@ The manual launch command in that guide also accepts options such as `--port 876
 
 The [Transcribe Media skill](AGENT_SKILL.md) can reuse models downloaded through **Manage models**. Use the same project and cache folder. The assistant runs independently of the browser.
 
+## Check provider keys
+
+Open **Settings → Provider keys**, select a provider and enter the non-secret profile name, then choose **Check saved status**. The website displays a setup command for that profile. Run it in a private terminal from the project folder and type the key at the hidden prompt. Check again after setup. See [manage provider keys](../CLI_GUIDE.md#manage-provider-keys) for replacement and removal.
+
+Only the local saved status is checked. The browser has no key entry or reveal control. The check does not contact a provider, change the current transcript or enable online recognition.
+
 ## Transcribe
 
 - **File** accepts a local audio or video file. Choose the file or drop it on the upload box.

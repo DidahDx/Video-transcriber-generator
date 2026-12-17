@@ -4,6 +4,7 @@ from html import escape
 from transcriber import __version__
 from transcriber.feedback.constants import BYTES_PER_GIB
 from transcriber.ingestion.constants import PLATFORM_PROVIDERS, PLATFORM_QUERY_KEYS, YOUTUBE_HOSTS
+from transcriber.providers.vault import DEFAULT_PROFILE, PROFILE, PROVIDERS
 from transcriber.transcription.model_capacity import estimated_model_bytes
 from transcriber.transcription.model_inventory import available_model_names
 from transcriber.web.constants import ASSETS, MAX_UPLOAD_BYTES
@@ -32,6 +33,9 @@ def client_config(token, store) -> dict:
         "token": token,
         "active_transcription": store.active_transcription(),
         "version": __version__,
+        "providers": PROVIDERS,
+        "default_profile": DEFAULT_PROFILE,
+        "profile_pattern": PROFILE.pattern,
         "options": flag_values(),
         "private_network": store.allow_private,
         "platform_providers": PLATFORM_PROVIDERS,

@@ -17,6 +17,10 @@ uv sync --locked --no-dev --inexact --python 3.12
 
 For a guided launcher, platform requirements, and setup troubleshooting, see the [web setup guide](docs/WEB_SETUP.md). A first transcription with an uncached model downloads its weights separately.
 
+## Optional provider key storage
+
+[Manage provider keys](CLI_GUIDE.md#manage-provider-keys) with a hidden terminal prompt. Check a profile under **Settings → Provider keys** in the local website. Saving a key does not enable online transcription. You can skip this entirely for local use.
+
 ## Use with an AI assistant
 
 Open this project in Codex and try `$transcribe-media` with a local recording. Choose your assistant model in your host and the speech model separately. The skill checks exported files before reporting success.

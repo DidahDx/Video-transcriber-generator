@@ -3,6 +3,7 @@ import {showResult} from "./result.js";
 import {displayMedia} from "./player.js";
 import {jobPath, loadConfig, request, upload} from "./transport.js";
 import {setupLinkCleanup} from "./link_cleanup.js";
+import {setupProviderStatus} from "./provider_status.js";
 import {setupModelManager} from "./model_manager.js";
 import {size} from "./sizes.js";
 import {setupSavedFiles} from "./saved_files.js";
@@ -377,6 +378,7 @@ async function stop() {
 function setupForm(config) {
   configure(config);
   setupSavedFiles();
+  setupProviderStatus(config);
   const transcribe = el("transcribe");
   setupLinkCleanup(transcribe, config);
   state.reconnectDownload = setupModelManager(transcribe, config);

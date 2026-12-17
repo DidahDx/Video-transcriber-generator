@@ -153,6 +153,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--primary); }
 details { border-top: 1px solid var(--divider); }
 summary { font-weight: 650; padding: 12px 0; min-height: 44px; }
 summary span { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: .9rem; }
+#key-command { overflow-wrap: anywhere; user-select: all; }
 .settings .secondary { margin-top: 8px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px 14px; padding: 4px 0 12px; }
 .field { display: grid; align-content: start; gap: 4px; min-width: 0; }

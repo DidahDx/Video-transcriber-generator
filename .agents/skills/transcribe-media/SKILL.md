@@ -13,6 +13,10 @@ Requires local command execution and this project's installed Python environment
 - For new media, establish the authorized source, output location and formats. Default to the CLI's four formats and the workspace transcripts folder. Resolve relative inputs against the user's workspace before changing directories.
 - Use the trusted transcriber project's Python executable, typically `.venv/bin/python` or `.venv\Scripts\python.exe` on Windows. In examples replace PY with its absolute path. Run from the trusted transcriber project to use its model cache. Always pass the absolute output directory for the requested workspace. If copied elsewhere, locate that environment first. If unknown, ask for its location. Do not run code from the media folder or install anything silently.
 
+## Provider status
+
+Only on an explicit request to check a saved profile, run `PY -I -m transcriber.agent providers status gemini --profile default --json` with the selected provider and non-secret profile. Supported providers are gemini, groq, openai and elevenlabs. Report only local presence. This does not establish authentication, credit or permission to upload. For changes direct the user to the CLI guide's private terminal instructions. Never run credential mutations or access OS vault entries directly. Skip this check for ordinary transcription.
+
 ## Prepare
 
 Run `PY -I -m transcriber.agent --help` to confirm availability and see current options. If absent, point to the project's README setup and stop. Use `PY -I -m transcriber models list --json` to check cached revisions. Default to medium and automatic language detection. Honor an explicit compatible model or local directory. For a cached Hub model, pass its selected name with `--model` and full revision with `--model-revision`. Never substitute models silently.

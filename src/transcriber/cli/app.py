@@ -16,6 +16,7 @@ MODELS_COMMAND = "models"
 
 
 def main(argv: list[str] | None = None) -> int:
+    from transcriber.cli import providers
     from transcriber.cli.saved_results import SAVED_RESULT_COMMANDS, run_saved_result
 
     if argv is None:
@@ -23,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
 
         discard_provider_keys()
         argv = sys.argv[1:]
+    if argv and argv[0] == providers.COMMAND:
+        return providers.run(argv[1:])
     if argv and argv[0] == MODELS_COMMAND:
         from transcriber.cli.model_commands import run_model_command
 
